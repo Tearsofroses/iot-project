@@ -1,0 +1,25 @@
+# Copy to config.yaml (git-ignored). The CoreIOT gateway token goes in .env, not here.
+local_mqtt:
+  host: localhost        # Mosquitto on this PC
+  port: 1883
+coreiot:
+  host: app.coreiot.io
+  port: 1883
+  # token: read from env COREIOT_GATEWAY_TOKEN (see .env.example)
+  enabled: true
+nodes:                   # local node id -> CoreIOT device profile (device name = node id)
+  gh-sensor-01: GH Sensor
+  gh-relay-01: GH Relay
+web:
+  host: 0.0.0.0
+  port: 8080
+storage:
+  db: data/gateway.db    # events (SQLite)
+  datasets: data/datasets
+  firmware: firmware     # files served at /fw/<name> for OTA
+ai:
+  offline_after_s: 30
+  z_threshold: 4.0
+  cooldown_s: 300
+  max_temp: 35.0
+  min_soil: 20.0

@@ -1,0 +1,16 @@
+# secrets
+**/secrets.h
+**/.env
+gateway/config.yaml
+# build / runtime
+.pio/
+.venv/
+__pycache__/
+*.pyc
+gateway/data/
+gateway/firmware/*.bin
+firmware/sensor_node/test_host/test_model
+firmware/sensor_node/test_host/test_proto
+ml/data/datasets/
+.DS_Store
+.vscode/

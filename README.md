@@ -1,0 +1,95 @@
+# Smart Mini-Greenhouse — IoT course project (CoreIOT + YoloUNO ESP32-S3)
+
+A YoloUNO sensor node runs a TinyML model on temperature, humidity, light and soil moisture and
+drives a 4-relay ESP32-C3 board (fan, mist pump, grow light, alarm) over **ESP-NOW**, so the
+greenhouse keeps working without a router or internet. A Python **IoT gateway** on a PC
+aggregates both nodes, detects anomalies, offers a local web UI, and synchronises everything
+with **CoreIOT** through the ThingsBoard Gateway MQTT API (dashboard, RuleChain, alarms, OTA).
+
+- Design and protocol spec: [docs/DESIGN.md](docs/DESIGN.md)
+- Status / what to do next: [docs/ROADMAP.md](docs/ROADMAP.md)
+- CoreIOT setup steps: [docs/coreiot/SETUP.md](docs/coreiot/SETUP.md)
+- Report draft: [docs/report/REPORT_DRAFT.md](docs/report/REPORT_DRAFT.md)
+- Course documents (read-only): [docs/course/](docs/course/)
+
+Targeted elements: T04 T05 T06 T07 T08 T09 T10 T11 T12 T13 T14 T15 + N06 (≈ 14 points against the 8-point cap).
+
+## Repository layout
+
+```
+docs/                 design, roadmap, CoreIOT guide, report draft, screenshots, course PDFs
+firmware/common/      ESP-NOW packet shared by both boards
+firmware/sensor_node/ YoloUNO ESP32-S3 (PlatformIO): sensors, TinyML, ESP-NOW, web server, OTA
+  test_host/          offline tests: C inference = Keras, packet + hysteresis
+firmware/relay_node/  YD-ESP32-C3-4IN4OUT (PlatformIO): 4 relays, buttons, AUTO/MANUAL
+firmware/tasmota/     Tasmota alternative for the relay board, optional T01
+gateway/              Python gateway (uv): CoreIOT link, AI events, web UI, simulator, tests
+ml/                   TinyML tooling: synthetic data, recording, training, export to C headers
+tools/fw_info.py      size + SHA-256 of a firmware image for CoreIOT OTA
+```
+
+## Requirements
+
+- VS Code + PlatformIO; the course `boards/yolo_uno.json` (see `firmware/sensor_node/boards/README.md`)
+- Python ≥ 3.10 and [uv](https://docs.astral.sh/uv/) for the gateway; Python 3.11 for `ml/` (TensorFlow 2.13)
+- Mosquitto MQTT broker on the gateway PC (`listener 1883` + `allow_anonymous true` for the lab)
+- A CoreIOT account
+
+## Quick start
+
+### 1. Gateway (no hardware needed to try it)
+
+```bash
+cd gateway
+uv sync --extra dev
+uv run pytest                       # 23 tests
+cp config.example.yaml config.yaml  # node names, ports, thresholds
+cp .env.example .env                # paste the CoreIOT gateway token (docs/coreiot/SETUP.md §1)
+mosquitto -v &                      # local broker
+uv run greenhouse-gw                # web UI on http://localhost:8080  (--no-cloud to skip CoreIOT)
+uv run greenhouse-sim --scenario heatwave   # simulated nodes, until the boards are ready
+```
+
+### 2. Firmware
+
+```bash
+cd firmware/sensor_node
+cp include/secrets.h.example include/secrets.h   # Wi-Fi + gateway IP
+pio run -t upload && pio device monitor          # or env esp32s3 without yolo_uno.json
+make -C test_host                                # offline maths tests
+
+cd ../relay_node
+cp include/secrets.h.example include/secrets.h
+pio run -t upload
+```
+
+Both nodes must join the same Wi-Fi network (ESP-NOW shares its channel). The sensor node's page
+is at `http://gh-sensor-01.local`.
+
+### 3. TinyML model
+
+```bash
+cd ml
+python3.11 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+python synth.py                  # bootstrap dataset (replace with recorded data)
+python train.py                  # writes firmware/sensor_node/include/greenhouse_model.h + model_weights.h
+```
+
+Record real data from the gateway UI (Data & TinyML tab) or `python collect.py --fan 1 --mist 0 --light 0 -o data/hot.csv`.
+
+### 4. CoreIOT
+
+Follow [docs/coreiot/SETUP.md](docs/coreiot/SETUP.md): gateway device, profiles, dashboard,
+rule chain, alarms, OTA.
+
+## Hardware
+
+| Board | Connections |
+|---|---|
+| YoloUNO ESP32-S3 | DHT20 + LCD on I2C (SDA 11, SCL 12), light → GPIO1, soil → GPIO2, NeoPixel 45 |
+| YD-ESP32-C3-4IN4OUT | R1 fan GPIO4, R2 mist GPIO5, R3 grow light GPIO6, R4 alarm GPIO7, buttons GPIO 0/1/8/9 |
+
+## Secrets
+
+`firmware/*/include/secrets.h`, `gateway/.env` and `gateway/config.yaml` are git-ignored. Never
+commit tokens or Wi-Fi passwords.

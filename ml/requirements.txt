@@ -1,0 +1,6 @@
+# TinyML tooling (T05). Python 3.11 + TensorFlow 2.13 to match the Week 11 lecture
+# and TensorFlowLite_ESP32@1.0.0 op versions.
+tensorflow-cpu==2.13.*; platform_machine != "arm64"
+tensorflow==2.13.*; platform_machine == "arm64"
+numpy<2
+paho-mqtt>=2.0

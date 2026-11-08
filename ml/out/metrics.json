@@ -1,0 +1,50 @@
+{
+  "need_fan": {
+    "accuracy": 0.915,
+    "precision": 0.8688,
+    "recall": 0.959,
+    "f1": 0.9117,
+    "confusion": {
+      "tp": 351,
+      "fp": 53,
+      "fn": 15,
+      "tn": 381
+    }
+  },
+  "need_mist": {
+    "accuracy": 0.945,
+    "precision": 0.9127,
+    "recall": 0.9127,
+    "f1": 0.9127,
+    "confusion": {
+      "tp": 230,
+      "fp": 22,
+      "fn": 22,
+      "tn": 526
+    }
+  },
+  "need_light": {
+    "accuracy": 0.98,
+    "precision": 0.9631,
+    "recall": 0.9829,
+    "f1": 0.9729,
+    "confusion": {
+      "tp": 287,
+      "fp": 11,
+      "fn": 5,
+      "tn": 497
+    }
+  },
+  "_info": {
+    "rows": 4000,
+    "train": 3200,
+    "test": 800,
+    "files": [
+      "synthetic.csv"
+    ],
+    "params": 243,
+    "tensorflow": "2.13.1",
+    "tflite_bytes": 3040,
+    "tflite_vs_keras_max_abs_diff": 4.76837158203125e-07
+  }
+}

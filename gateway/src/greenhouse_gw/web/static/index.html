@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Greenhouse Gateway</title>
+<style>
+:root{--bg:#f4f6f2;--card:#fff;--ink:#1c2a1e;--mute:#5d6b5f;--line:#e1e6de;--acc:#2f7d32;--warn:#b7791f;--crit:#c53030;--info:#2b6cb0}
+@media (prefers-color-scheme:dark){:root{--bg:#121712;--card:#1c231d;--ink:#e6ede6;--mute:#9aa89c;--line:#2c362d;--acc:#5fbf63}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--line)}
+.pill.ok{background:#2f7d3222;color:var(--acc)}.pill.bad{background:#c5303022;color:var(--crit)}
+nav{display:flex;gap:4px;padding:8px 16px;overflow-x:auto}nav button{border:0;background:none;padding:8px 12px;border-radius:8px;color:var(--mute);font-size:14px;cursor:pointer}
+nav button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+main{padding:0 16px 32px;max-width:1100px;margin:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.l{font-size:12px;color:var(--mute)}
+.v{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}h2{font-size:15px;margin:22px 0 10px}
+button.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 12px;font-size:14px;cursor:pointer}
+button.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}button.btn:disabled{opacity:.5}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.sev{font-weight:600;font-size:12px}.sev.critical{color:var(--crit)}.sev.warning{color:var(--warn)}.sev.info{color:var(--info)}
+svg{width:100%;height:180px;display:block}.legend{display:flex;gap:12px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle}
+pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;border-radius:8px;max-height:260px;overflow:auto}
+input,select{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+dialog{border:0;border-radius:12px;max-width:760px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hide{display:none}
+</style>
+</head>
+<body>
+<header><h1>🌱 Greenhouse gateway</h1><span id="cloud" class="pill">CoreIOT …</span><span id="anom" class="pill">anomaly –</span></header>
+<nav id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="control">Control</button><button data-t="events">Events</button><button data-t="data">Data &amp; TinyML</button><button data-t="fw">Firmware</button></nav>
+<main>
+<section id="overview">
+  <div class="grid" id="tiles"></div>
+  <h2>Last 30 minutes</h2>
+  <div class="card"><svg id="chart"></svg><div class="legend" id="legend"></div></div>
+  <h2>Nodes</h2><div class="grid" id="nodes"></div>
+</section>
+<section id="control" class="hide">
+  <h2>Relay node <span id="mode" class="pill"></span></h2>
+  <div class="grid" id="relays"></div>
+  <div class="row" style="margin-top:12px"><button class="btn" onclick="setMode('AUTO')">AUTO (follow TinyML)</button><button class="btn" onclick="setMode('MANUAL')">MANUAL</button></div>
+  <h2>AI decision on the sensor node</h2><div class="grid" id="ai"></div>
+  <p class="l" id="ctlmsg"></p>
+</section>
+<section id="events" class="hide">
+  <div class="row" style="margin:14px 0"><select id="sev" onchange="loadEvents()"><option value="">all severities</option><option>critical</option><option>warning</option><option>info</option></select><button class="btn" onclick="clearEvents()">Clear log</button></div>
+  <div class="card"><table><thead><tr><th>Time</th><th>Node</th><th>Event</th><th>Message</th></tr></thead><tbody id="evrows"></tbody></table></div>
+</section>
+<section id="data" class="hide">
+  <h2>Record labelled data (T05)</h2>
+  <div class="card"><div class="row">
+    <input id="dsname" value="session1" size="12" aria-label="dataset name">
+    <label><input type="checkbox" id="lf"> needs fan</label><label><input type="checkbox" id="lm"> needs mist</label><label><input type="checkbox" id="ll"> needs grow light</label>
+    <button class="btn" id="recbtn" onclick="toggleRec()">Start recording</button></div>
+    <p class="l" id="recst">Each sensor message becomes one row with these labels.</p></div>
+  <h2>Datasets</h2><div class="card"><table><tbody id="dsrows"></tbody></table></div>
+  <h2>Train and export</h2><div class="card"><button class="btn" onclick="train()">Train model</button>
+    <span class="l"> runs ml/train.py, writes firmware/sensor_node/include/greenhouse_model.h</span><pre id="trainlog"></pre></div>
+</section>
+<section id="fw" class="hide">
+  <h2>Firmware images served at /fw/ (T14)</h2>
+  <div class="card"><table><thead><tr><th>File</th><th>Size</th><th>SHA-256</th></tr></thead><tbody id="fwrows"></tbody></table>
+  <p class="l">Copy a .bin into gateway/firmware/, then on CoreIOT create an OTA package with URL http://&lt;this-PC&gt;:8080/fw/&lt;file&gt; and this checksum, and assign it to the device.</p></div>
+  <h2>Device firmware</h2><div class="grid" id="fwnodes"></div>
+</section>
+</main>
+<dialog id="dlg"><h3 id="dlgt"></h3><p id="dlgm"></p><svg id="dlgchart"></svg><div class="legend" id="dlglegend"></div><p><button class="btn" onclick="dlg.close()">Close</button></p></dialog>
+<script>
+const $=id=>document.getElementById(id), SENSOR='gh-sensor-01', RELAY='gh-relay-01';
+const COLORS={temp:'#d9480f',hum:'#1971c2',light:'#e8b100',soil:'#2f9e44'}, UNITS={temp:'°C',hum:'%',light:'%',soil:'%'};
+const NAMES={temp:'Temperature',hum:'Humidity',light:'Light',soil:'Soil moisture'}, RELAYS=['Fan','Mist pump','Grow light','Alarm'];
+let S={}; const api=(p,o)=>fetch(p,o).then(r=>r.json()); const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x==b));
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hide',s.id!=b.dataset.t));refresh()});
+const fmt=(v,d=1)=>v==null||isNaN(v)?'–':(+v).toFixed(d), tstr=t=>new Date(t*1000).toLocaleTimeString();
+function chart(svg,legend,h,keys){const W=svg.clientWidth||600,H=180,P=24;let paths='';const ts=h.ts||[];
+ if(ts.length<2){svg.innerHTML='<text x="10" y="90" fill="currentColor" font-size="12">waiting for data…</text>';legend.innerHTML='';return}
+ const t0=ts[0],t1=ts[ts.length-1];keys=keys.filter(k=>h[k]);
+ for(const k of keys){const vs=h[k].map(Number).filter(v=>!isNaN(v));if(!vs.length)continue;const lo=Math.min(...vs),hi=Math.max(...vs)+1e-6;
+  const d=h[k].map((v,i)=>v==null?'':`${i?'L':'M'}${(P+(ts[i]-t0)/(t1-t0||1)*(W-2*P)).toFixed(1)},${(H-P-(v-lo)/(hi-lo)*(H-2*P)).toFixed(1)}`).join('');
+  paths+=`<path d="${d}" fill="none" stroke="${COLORS[k]||'#888'}" stroke-width="2"/>`}
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=`<line x1="${P}" y1="${H-P}" x2="${W-P}" y2="${H-P}" stroke="#8884"/>${paths}
+ <text x="${P}" y="${H-6}" font-size="11" fill="#888">${tstr(t0)}</text><text x="${W-P}" y="${H-6}" font-size="11" fill="#888" text-anchor="end">${tstr(t1)}</text>`;
+ legend.innerHTML=keys.map(k=>`<span><i style="background:${COLORS[k]||'#888'}"></i>${NAMES[k]||k} (scaled)</span>`).join('')}
+async function refresh(){S=await api('/api/state');const sn=S.nodes[SENSOR]||{telemetry:{}},rn=S.nodes[RELAY]||{telemetry:{}},t=sn.telemetry,r=rn.telemetry;
+ $('cloud').textContent=S.cloud_online?'CoreIOT connected':'CoreIOT offline';$('cloud').className='pill '+(S.cloud_online?'ok':'bad');
+ $('anom').textContent='anomaly '+fmt(S.anomaly_score,2);$('anom').className='pill '+(S.anomaly_score>0.6?'bad':'ok');
+ $('tiles').innerHTML=Object.keys(NAMES).map(k=>`<div class="card"><div class="l">${NAMES[k]}</div><div class="v">${fmt(t[k])}<small> ${UNITS[k]}</small></div></div>`).join('');
+ $('nodes').innerHTML=Object.entries(S.nodes).map(([id,n])=>`<div class="card"><b>${id}</b> <span class="pill ${n.online?'ok':'bad'}">${n.online?'online':'offline'}</span>
+  <div class="l">${n.profile} · ${n.attributes.board||''}<br>fw ${n.attributes.fw_version||'?'} · seen ${n.age_s==null?'never':n.age_s+' s ago'} · RSSI ${n.telemetry.rssi??'–'}</div></div>`).join('');
+ if(!$('overview').classList.contains('hide')){const h=await api(`/api/history/${SENSOR}?seconds=1800`);chart($('chart'),$('legend'),h,Object.keys(NAMES))}
+ $('mode').textContent=r.mode||'?';
+ $('relays').innerHTML=RELAYS.map((n,i)=>{const on=+r['r'+(i+1)]===1;return `<div class="card"><div class="l">R${i+1}</div><button class="btn ${on?'on':''}" style="width:100%" onclick="relay(${i+1},${!on})">${n}: ${on?'ON':'OFF'}</button></div>`}).join('');
+ $('ai').innerHTML=[['ai_fan','Fan'],['ai_mist','Mist'],['ai_light','Grow light']].map(([k,n])=>`<div class="card"><div class="l">${n}</div><div class="v">${fmt((t[k]||0)*100,0)}%</div></div>`).join('')+
+  `<div class="card"><div class="l">Inference time</div><div class="v">${t.ai_us??'–'}<small> µs</small></div></div>`;
+ $('fwnodes').innerHTML=Object.entries(S.nodes).map(([id,n])=>`<div class="card"><b>${id}</b><div class="l">running ${n.telemetry.current_fw_version||n.attributes.fw_version||'?'}<br>
+  target ${n.shared.fw_version||'–'} · state ${n.telemetry.fw_state||'–'} ${n.telemetry.fw_error||''}</div></div>`).join('');
+ if(!$('events').classList.contains('hide'))loadEvents(); if(!$('data').classList.contains('hide'))loadData(); if(!$('fw').classList.contains('hide'))loadFw()}
+async function relay(ch,on){$('ctlmsg').textContent='sending…';const r=await post(`/api/nodes/${RELAY}/rpc`,{method:'setRelay',params:{ch,on}});$('ctlmsg').textContent=r.ok?'done':'error: '+r.error;refresh()}
+async function setMode(mode){const r=await post(`/api/nodes/${RELAY}/rpc`,{method:'setMode',params:{mode}});$('ctlmsg').textContent=r.ok?'mode '+mode:'error: '+r.error;refresh()}
+async function loadEvents(){const ev=await api('/api/events?limit=200'+($('sev').value?'&severity='+$('sev').value:''));
+ $('evrows').innerHTML=ev.map(e=>`<tr onclick="showEvent(${e.id})" style="cursor:pointer"><td>${new Date(e.ts*1000).toLocaleString()}</td><td>${e.node}</td><td><span class="sev ${e.severity}">${e.severity}</span><br>${e.type}</td><td>${e.message}</td></tr>`).join('')||'<tr><td colspan="4" class="l">No events yet.</td></tr>'}
+async function showEvent(id){const e=await api('/api/events/'+id);$('dlgt').textContent=`#${e.id} ${e.type} (${e.severity})`;$('dlgm').textContent=new Date(e.ts*1000).toLocaleString()+' · '+e.node+' · '+e.message;
+ dlg.showModal();const s=(e.snapshot&&e.snapshot.series&&(e.snapshot.series[SENSOR]||Object.values(e.snapshot.series)[0]))||{};chart($('dlgchart'),$('dlglegend'),s,Object.keys(NAMES))}
+async function clearEvents(){await fetch('/api/events',{method:'DELETE'});loadEvents()}
+async function loadData(){const st=await api('/api/record');$('recbtn').textContent=st.recording?'Stop recording':'Start recording';
+ $('recst').textContent=st.recording?`Recording ${st.file}: ${st.rows} rows in ${st.seconds} s`:'Each sensor message becomes one row with these labels.';
+ const ds=await api('/api/datasets');$('dsrows').innerHTML=ds.map(d=>`<tr><td><a href="/api/datasets/${d.name}">${d.name}</a></td><td>${d.rows} rows</td></tr>`).join('')||'<tr><td class="l">No recorded data yet.</td></tr>';
+ const tr=await api('/api/train');$('trainlog').textContent=tr.state=='idle'?'':`${tr.state} (${tr.seconds} s)\n${tr.log}`}
+async function toggleRec(){const st=await api('/api/record');if(st.recording)await post('/api/record/stop');
+ else await post('/api/record/start',{name:$('dsname').value,need_fan:+$('lf').checked,need_mist:+$('lm').checked,need_light:+$('ll').checked});loadData()}
+async function train(){await post('/api/train');loadData()}
+async function loadFw(){const f=await api('/api/firmware');$('fwrows').innerHTML=f.map(x=>`<tr><td><a href="/fw/${x.name}">${x.name}</a></td><td>${x.size}</td><td><code>${x.sha256}</code></td></tr>`).join('')||'<tr><td colspan="3" class="l">No .bin files in gateway/firmware/.</td></tr>'}
+refresh();setInterval(refresh,3000);
+</script>
+</body>
+</html>
