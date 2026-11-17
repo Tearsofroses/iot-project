@@ -1,3 +1,5 @@
+> **Superseded** by the LaTeX report in [`report/`](../../report/README.md) (2026-11-17). Kept for history; edit the `.tex` files instead.
+
 # Report draft — Smart Mini-Greenhouse with TinyML, ESP-NOW and a CoreIOT Gateway
 
 Draft text for the course template (`docs/course/IoTReport_Template.docx`). Section numbers

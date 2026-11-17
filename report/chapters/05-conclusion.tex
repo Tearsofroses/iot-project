@@ -1,0 +1,21 @@
+\chapter{Conclusion and Future Work}\label{ch:conclusion}
+
+\section{Achieved Results}
+\todo{summarise against O1--O6 once Chapter 4 has numbers}
+The group built a two-node greenhouse controller whose control loop runs entirely on the
+devices (TinyML on the ESP32-S3, ESP-NOW to the relay board), and an IoT gateway that adds
+event detection, a local web application and a full link to CoreIOT, covering thirteen
+technology elements and one advanced feature.
+
+\section{Limitations}
+\begin{itemize}
+  \item ESP-NOW frames are broadcast without encryption; anyone on the channel with the group id could send commands.
+  \item OTA images are fetched over plain HTTP on the LAN; the checksum is verified but there is no signature.
+  \item The model is trained mostly on synthetic data whose labels come from rules, so it largely reproduces them.
+  \item One sensor node and one relay board; node ids are fixed in the gateway configuration.
+\end{itemize}
+
+\section{Future Work}
+ESP-NOW encryption with PMK/LMK keys; signed OTA images; battery power with deep sleep for the
+sensor node; more nodes per greenhouse; an LLM assistant on the gateway that explains
+decisions from the event log (\el{N01}); a self-hosted ThingsBoard (\el{N07}).

@@ -1,0 +1,93 @@
+\chapter{Introduction}\label{ch:intro}
+
+\section{Problem Statement}
+Small greenhouses, balcony gardens and indoor plant racks are usually run by people who are
+not there all day. Plants need temperature, humidity, soil moisture and light within a range;
+outside it, growth slows, and fungal disease or wilting can start within hours
+\cite{shamshiri2018}. Controlled-environment agriculture solves this with climate controllers,
+but those are built for large commercial sites and are expensive and closed
+\cite{priva}. At the other end, cheap timer sockets switch a pump or a fan on a fixed schedule
+and ignore the actual conditions. Cloud-only smart-home setups react to the conditions, but
+they stop working when the internet or the router fails, which is exactly when nobody can
+step in \cite{farooq2019}. \todo{add one local statistic, e.g. from a Vietnamese agriculture
+source, on urban farming or crop loss from heat}
+
+\textbf{Target users} are hobby growers and small urban farms. Their needs are: automatic
+reaction within seconds, monitoring and control from a phone, alerts when something goes
+wrong, and safe operation when the network is down.
+
+\section{Related Solutions}
+\begin{table}[H]
+  \centering\small
+  \caption{Comparison with related solutions}\label{tab:related}
+  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.8cm}XX@{}}
+    \toprule
+    Solution & What it does & Limits \\
+    \midrule
+    Commercial greenhouse controllers \cite{priva} & Full climate control, many sensors, vendor cloud & Expensive, closed, sized for large sites \\
+    Smart plugs on Tasmota or Tuya with cloud rules \cite{tasmota} & Cheap remote relays, timer and threshold rules & Fixed thresholds, need the cloud or router, no learning \\
+    Research IoT smart-farming systems \cite{farooq2019} & Sensor networks with cloud dashboards & Decisions mostly in the cloud, little on-device AI \\
+    \textbf{This project} & On-device TinyML decisions, ESP-NOW control loop, gateway AI, CoreIOT dashboard, alarms and OTA & Lab prototype, one sensor node \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Gap.} A low-cost system that decides on the device (TinyML \cite{david2021tflm}),
+keeps its control loop running without the network (ESP-NOW \cite{espnow}), and still offers
+a cloud dashboard, rules, alarms and remote firmware updates (CoreIOT/ThingsBoard
+\cite{tbgateway,tbota}).
+
+\section{Project Objectives}
+The overall objective is a mini-greenhouse that keeps its climate in range on its own and
+can be monitored, controlled and updated remotely. The measurable objectives, verified in
+Chapter~\ref{ch:testing}, are:
+\begin{itemize}
+  \item \textbf{O1}: sensor-to-relay reaction below 500\,ms over ESP-NOW, without a Wi-Fi router.
+  \item \textbf{O2}: TinyML inference below 5\,ms per run on the ESP32-S3; accuracy at least 90\,\% on the test set.
+  \item \textbf{O3}: telemetry visible on CoreIOT within 3\,s of the measurement; a dashboard command applied within 2\,s.
+  \item \textbf{O4}: alarm notification within 30\,s after a threshold is crossed.
+  \item \textbf{O5}: OTA update of the sensor node end to end within 2\,minutes, with checksum verification.
+  \item \textbf{O6}: the gateway detects a node that stops or a sensor that freezes within 60\,s.
+\end{itemize}
+
+\section{Proposed System Features}
+\begin{longtable}{@{}l p{9.2cm} p{2.4cm} l@{}}
+  \caption{List of system features}\label{tab:features}\\
+  \toprule
+  Code & Feature description & Device & Priority \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Code & Feature description & Device & Priority \\
+  \midrule
+  \endhead
+  F01 & Read temperature and humidity (DHT20, I2C), light and soil moisture (ADC, 0--100\,\%) every 2\,s; show them on the 16$\times$2 LCD & Sensor node & Required \\
+  F02 & Run a TinyML model every 2\,s on [T, H, light, soil] giving three scores (need fan, need mist, need light); hysteresis turns scores into relay decisions & Sensor node & Required \\
+  F03 & Send each decision to the relay node over ESP-NOW within 100\,ms; the relay node applies it in AUTO mode & Sensor $\rightarrow$ relay & Required \\
+  F04 & Relay node: 4 relays, 4 local buttons (toggle, switch to MANUAL), fail-safe pump off after 60\,s without ESP-NOW decisions & Relay node & Required \\
+  F05 & Sensor node web page (\texttt{http://gh-sensor-01.local}) shows live readings and AI scores and switches relays over ESP-NOW, without the gateway & Sensor node & Required \\
+  F06 & Gateway collects telemetry from both nodes over local MQTT and forwards it to CoreIOT as gateway child devices & Gateway & Required \\
+  F07 & CoreIOT dashboard: live gauges and charts, relay switches and AUTO/MANUAL switch (RPC), alarm table & CoreIOT & Required \\
+  F08 & RPC from CoreIOT (\texttt{setRelay}, \texttt{setMode}, \texttt{getState}) routed by the gateway to the right node and the reply returned & Gateway & Required \\
+  F09 & Gateway AI: streaming anomaly detection (EWMA z-score) plus rules for stuck sensor, spike, ineffective fan and offline node; each event stored locally and sent to CoreIOT & Gateway & Required \\
+  F10 & Gateway web UI: live state, control, history chart, event log with a chart of the 10\,minutes around each event & Gateway & Required \\
+  F11 & RuleChain emergency control: T > \texttt{max\_temp} $\rightarrow$ fan on; soil < \texttt{min\_soil} $\rightarrow$ mist on; back to AUTO when T < \texttt{max\_temp} $-$ 3\,°C; gateway AI events become alarms & CoreIOT & Required \\
+  F12 & Alarm and notification (e-mail / web) when T > 35\,°C, soil < 20\,\%, or the gateway reports a critical event & CoreIOT & Required \\
+  F13 & OTA: a package assigned on CoreIOT reaches the sensor node through the gateway; the node downloads it, checks SHA-256, flashes and reports \texttt{fw\_state} & Node, gateway, CoreIOT & Required \\
+  F14 & Labelled data recording from the gateway UI and a training script that exports a \texttt{.tflite} model and C headers for F02 & Gateway, PC & Required \\
+  \bottomrule
+\end{longtable}
+
+\section{Scope and Limitations}
+The system is a lab prototype with one sensor node and one relay board. The relays drive low
+voltage loads (a 5\,V fan, a small pump and an LED lamp) instead of mains equipment. The model
+is trained on synthetic plus lab-recorded data. Battery and solar power are out of scope.
+ESP-NOW frames are not encrypted and OTA runs over the local network without a signature.
+
+\section{Report Structure}
+Chapter~\ref{ch:analysis} turns the features into an architecture and maps each one to the
+course technology elements. Chapter~\ref{ch:impl} describes the hardware, the firmware of both
+nodes, the gateway, the AI pipeline and the CoreIOT configuration. Chapter~\ref{ch:testing}
+reports the test scenarios and measurements against O1--O6. Chapter~\ref{ch:conclusion}
+summarises the results and limitations, and Chapter~\ref{ch:guide} explains how to build and
+run the source code.

@@ -1,0 +1,235 @@
+\chapter{System Implementation}\label{ch:impl}
+
+\section{Hardware and Wiring Diagrams}
+The pin assignment is defined in \file{firmware/sensor_node/include/config.h} and
+\file{firmware/relay_node/include/config.h}. The step-by-step wiring procedure is in
+\file{docs/hardware/WALKTHROUGH.md}.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Sensor node (YoloUNO ESP32-S3) connections}\label{tab:pins-sensor}
+  \begin{tabularx}{\textwidth}{@{}llX@{}}
+    \toprule
+    Signal & Pin & Note \\
+    \midrule
+    I2C SDA / SCL & GPIO 11 / 12 & DHT20 (0x38) and LCD PCF8574 (0x21) on the same bus, 3.3\,V \\
+    Light sensor & GPIO 1 (A0) & Analog output, 3.3\,V supply \\
+    Soil moisture & GPIO 2 (A1) & Analog, calibrated dry/wet in \file{config.h} \\
+    NeoPixel & GPIO 45 & On-board status colour \\
+    LED & GPIO 48 & Heartbeat \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Relay node (YD-ESP32-C3-4IN4OUT) connections}\label{tab:pins-relay}
+  \begin{tabularx}{\textwidth}{@{}llX@{}}
+    \toprule
+    Signal & Pin & Load \\
+    \midrule
+    Relay 1 / 2 / 3 / 4 & GPIO 4 / 5 / 6 / 7 & Fan / mist pump / grow light / alarm buzzer \\
+    Button 1--4 & GPIO 0 / 1 / 8 / 9 & Active low; toggle relay $n$, long press on button 1 returns to AUTO \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \IfFileExists{figures/hardware_photo.jpg}{\includegraphics[width=0.8\textwidth]{hardware_photo.jpg}}{\fbox{\parbox[c][5cm][c]{0.8\textwidth}{\centering\todo{photo of the wired prototype: figures/hardware\_photo.jpg}}}}
+  \caption{Assembled prototype}\label{fig:hwphoto}
+\end{figure}
+
+\section{Device Firmware}
+
+\subsection{Sensor node \texttt{gh-sensor-01} (T04, T06, T07, T14)}
+The firmware (PlatformIO, Arduino framework on ESP-IDF) runs four FreeRTOS tasks that share one
+\texttt{AppState} structure protected by a mutex:
+\begin{itemize}
+  \item \texttt{sensors} (priority 3, 4\,KB stack): reads the DHT20 and both ADC channels every
+        \texttt{interval\_ms}, scales them to physical units and updates the LCD.
+  \item \texttt{TinyML} (priority 1, 4\,KB stack, 8\,KB static tensor arena as in the Week~11
+        lecture): runs inference on the newest readings and the hysteresis decision (Section~\ref{sec:deploy}).
+  \item \texttt{net} (priority 2, 8\,KB stack): Wi-Fi, ESP-NOW, MQTT to the gateway and OTA.
+  \item \texttt{web} (priority 1, 6\,KB stack): the on-device web server.
+\end{itemize}
+
+\subsection{Relay node \texttt{gh-relay-01} (T06)}
+The ESP-NOW receive callback only copies the packet into a FreeRTOS queue; \texttt{loop()}
+applies it. In \textbf{AUTO} mode the relays follow DECISION packets; in \textbf{MANUAL} mode
+they follow RPC commands and the buttons. The mode is stored in NVS so it survives a reset.
+A fail-safe turns the mist pump off when no decision has arrived for 60\,s in AUTO mode, so a
+dead sensor node cannot flood the greenhouse. After every change the node broadcasts a STATE
+packet, which the sensor node uses as an acknowledgement.
+
+\subsection{On-device Web Server (T07)}\label{sec:webserver}
+The page is stored in flash and served at \texttt{http://gh-sensor-01.local} (mDNS). It polls
+\texttt{/api/state} (JSON) every 2\,s and sends \texttt{/api/relay} and \texttt{/api/mode}
+requests, which the node forwards to the relay board as ESP-NOW COMMAND packets. It therefore
+works with no gateway and no internet.
+
+\begin{figure}[H]
+  \centering
+  \IfFileExists{figures/node_web.png}{\includegraphics[width=0.6\textwidth]{node_web.png}}{\fbox{\parbox[c][5cm][c]{0.6\textwidth}{\centering\todo{screenshot of http://gh-sensor-01.local: figures/node\_web.png}}}}
+  \caption{On-device web page of the sensor node}\label{fig:nodeweb}
+\end{figure}
+
+\section{Device-to-Device Communication (T06)}\label{sec:d2d}
+Both nodes broadcast a 41-byte packed structure (\file{firmware/common/espnow_proto.h}) to
+\texttt{FF:FF:FF:FF:FF:FF}. Receivers drop frames whose \texttt{magic} (0x47) or
+\texttt{group} id do not match, so several greenhouses can share a room without pairing.
+
+\begin{lstlisting}[language=C]
+typedef struct __attribute__((packed)) {
+  uint8_t  magic, version, type, group; // type: 1 DECISION, 2 COMMAND, 3 STATE
+  uint32_t seq;
+  float    temp, hum, light, soil;
+  float    score[3];                    // fan, mist, light
+  uint8_t  want;    // DECISION bits: fan, mist, light, alarm
+  uint8_t  ch, on;  // COMMAND
+  uint8_t  relays, mode;                // STATE
+} gh_packet_t;                          // 41 bytes
+\end{lstlisting}
+
+ESP-NOW and Wi-Fi share one radio, so both nodes must be on the same channel. Both join the
+same access point; when none is reachable at start-up they use channel~1, which keeps the
+control loop alive with the router switched off. \todo{latency and packet loss measured in Table~\ref{tab:results}}
+
+\section{IoT Gateway (T08, T10, T15)}\label{sec:gateway}
+
+\subsection{Local side (T08)}
+Nodes publish to a Mosquitto broker on the gateway PC using the topic scheme
+\texttt{gh/<node>/\{telemetry,status,attributes,cmd,cmd/resp,attr\}}. Each node sets a
+retained Last Will on \texttt{gh/<node>/status} so the gateway learns about a power loss
+within the MQTT keep-alive time.
+
+\subsection{CoreIOT side (T15)}\label{sec:gwcloud}
+The gateway logs in to \texttt{app.coreiot.io:1883} with the token of a CoreIOT device marked
+\emph{Is gateway} and uses the ThingsBoard Gateway MQTT API \cite{tbgateway}:
+\texttt{v1/gateway/connect} and \texttt{disconnect} follow node presence, so CoreIOT creates
+\texttt{gh-sensor-01} and \texttt{gh-relay-01} itself; \texttt{v1/gateway/telemetry} carries
+timestamped values; shared attributes (thresholds, OTA fields) are requested at start and
+pushed on every change; server-side RPCs arrive on \texttt{v1/gateway/rpc} and are routed to
+\texttt{gh/<node>/cmd} with a request id and a 10\,s timeout. The gateway's own telemetry
+carries the AI events (Section~\ref{sec:gwai}). Code: \file{gateway/src/greenhouse_gw/tb_gateway.py},
+\file{hub.py}.
+
+\begin{figure}[H]
+  \centering
+  \IfFileExists{figures/coreiot_devices.png}{\includegraphics[width=0.9\textwidth]{coreiot_devices.png}}{\fbox{\parbox[c][4cm][c]{0.9\textwidth}{\centering\todo{CoreIOT device list showing the two nodes created by gh-gateway: figures/coreiot\_devices.png}}}}
+  \caption{Child devices created by the gateway on CoreIOT}\label{fig:coreiotdevices}
+\end{figure}
+
+\subsection{Web UI (T10)}\label{sec:gwui}
+A FastAPI application on port 8080 with five tabs: Overview (live values, node presence),
+Control (relays and mode), Events (Section~\ref{sec:advanced}), Data \& TinyML (recording and
+training, Section~\ref{sec:data}) and Firmware (OTA files).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{gateway_overview.png}
+  \caption[Gateway web UI, Overview tab]{Gateway web UI, Overview tab \todo{replace the simulator screenshot with real hardware data}}\label{fig:gwoverview}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{gateway_control.png}
+  \caption{Gateway web UI, Control tab}\label{fig:gwcontrol}
+\end{figure}
+
+\section{Artificial Intelligence}
+
+\subsection{Data Collection and Preparation}\label{sec:data}
+Rows have the columns \texttt{temp, hum, light, soil} and three labels \texttt{fan, mist, light\_on}.
+They are recorded from the gateway's Data tab (choose labels, press Record) or with
+\file{ml/collect.py}. A bootstrap set of 4000 rows from agronomy rules with noise near the
+decision boundaries (\file{ml/synth.py}) lets the pipeline run before real data exists.
+\todo{number of recorded rows per class and recording conditions}
+
+\subsection{Model Training and Evaluation}\label{sec:train}
+The network is $4 \rightarrow 16 \rightarrow 8 \rightarrow 3$ (ReLU, ReLU, sigmoid), 243
+parameters, trained with Adam (learning rate 0.01) for 120 epochs on standardised inputs with an
+80/20 split (\file{ml/train.py}).
+
+\begin{table}[H]
+  \centering\small
+  \caption{Test-set results}\label{tab:ml}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Dataset & Fan acc. / F1 & Mist acc. / F1 & Light acc. / F1 \\
+    \midrule
+    Synthetic (4000 rows) & 0.915 / 0.91 & 0.945 / 0.91 & 0.980 / 0.97 \\
+    Recorded & \todo{} & \todo{} & \todo{} \\
+    On the board (Section~\ref{sec:deploy}) & \todo{} & \todo{} & \todo{} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Model Deployment (T04)}\label{sec:deploy}
+The 3040-byte float32 \texttt{.tflite} model is compiled in as a C array and run with
+TensorFlowLite\_ESP32 1.0.0 \cite{david2021tflm}. The same weights are exported to plain C as a
+fallback; a host test proves that the C forward pass equals Keras (maximum difference
+$3.6\times10^{-7}$). A score above 0.6 turns an output on and below 0.4 turns it off, which
+prevents relay chatter near the boundary. Each run's duration is published as \texttt{ai\_us}.
+\todo{Serial log of inference, mean/max ai\_us, on-board accuracy over the test vectors}
+
+\subsection{AI on the Gateway (T09)}\label{sec:gwai}
+For every node and metric the gateway keeps an exponentially weighted mean and variance
+($\alpha = 0.05$, 20-sample warm-up) and reports a \texttt{spike} event when $|z| > 4$.
+Rules add \texttt{sensor\_stuck} (no variation for 5\,minutes), \texttt{fan\_ineffective}
+(fan on for 5\,minutes while temperature does not fall), \texttt{node\_offline} (LWT or 30\,s
+silence) and \texttt{threshold} (limits taken from CoreIOT shared attributes). Every event is
+stored in SQLite with a 10-minute data snapshot and sent to CoreIOT as telemetry of
+\texttt{gh-gateway}, where the RuleChain turns it into an alarm.
+
+\section{CoreIOT Platform}
+
+\subsection{Device Profile, Template and Dashboard (T11)}\label{sec:dashboard}
+Profiles \texttt{GH Sensor} and \texttt{GH Relay} hold alarm rules and OTA settings for each
+device type. The ``Smart Greenhouse'' dashboard uses entity aliases for the sensor, relay and
+gateway devices, with gauges, time-series charts of the readings and TinyML scores, four relay
+switch widgets (RPC \texttt{setRelay}/\texttt{getState}), an AUTO/MANUAL switch and an alarm
+table. Configuration steps: \file{docs/coreiot/SETUP.md}.
+\begin{figure}[H]
+  \centering
+  \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
+  \caption{CoreIOT dashboard}\label{fig:dashboard}
+\end{figure}
+
+\subsection{RuleChain (T12) and Notification Alerts (T13)}\label{sec:rulechain}
+The root rule chain forwards sensor telemetry to an ``emergency control'' chain: a script
+filter compares \texttt{temp} with the device's \texttt{max\_temp} attribute and, through the
+\emph{Controls} relation, sends RPC \texttt{setRelay} to the relay node; a second branch does
+the same for soil moisture and the mist pump, and a third returns the relay node to AUTO when
+the temperature has dropped 3\,°C below the limit. Alarm rules in the profiles raise
+\emph{critical} alarms for T > 35\,°C and soil < 20\,\%, and the notification centre sends an
+e-mail. Gateway AI events with severity \texttt{critical} create alarms on \texttt{gh-gateway}.
+\begin{figure}[H]
+  \centering
+  \IfFileExists{figures/coreiot_rulechain.png}{\includegraphics[width=\textwidth]{coreiot_rulechain.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{RuleChain screenshot: figures/coreiot\_rulechain.png}}}}
+  \caption{Emergency-control RuleChain}\label{fig:rulechain}
+\end{figure}
+
+\subsection{OTA Firmware Update (T14)}\label{sec:ota}
+\begin{enumerate}
+  \item Build the new firmware and compute its size and SHA-256 with \file{tools/fw_info.py}.
+  \item Host the image on the gateway (\texttt{http://<gateway>:8080/fw/<file>}).
+  \item On CoreIOT create an OTA package with an external URL (title \texttt{gh-sensor},
+        version 1.1.0) and assign it to the device or the profile \cite{tbota}.
+  \item CoreIOT sets the shared attributes \texttt{fw\_title}, \texttt{fw\_version},
+        \texttt{fw\_url}, \texttt{fw\_checksum}; the gateway forwards them to the node.
+  \item The node reports \texttt{fw\_state} DOWNLOADING $\rightarrow$ DOWNLOADED
+        $\rightarrow$ VERIFIED $\rightarrow$ UPDATING, streams the image into the inactive OTA
+        slot, checks SHA-256, reboots and reports UPDATED with the new
+        \texttt{current\_fw\_version} (or FAILED with \texttt{fw\_error}).
+\end{enumerate}
+\todo{screenshot of the OTA widget showing UPDATED, and the timing in Table~\ref{tab:results}}
+
+\section{Advanced Features}\label{sec:advanced}
+\textbf{N06 -- event-detecting dashboard.} The gateway web application detects events
+(Section~\ref{sec:gwai}), stores each with the data around it, and shows that 10-minute window
+as a chart when the event is clicked.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{gateway_event.png}
+  \caption{Gateway Events tab with the data snapshot of a detected event}\label{fig:gwevent}
+\end{figure}

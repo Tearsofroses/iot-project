@@ -1,0 +1,136 @@
+\chapter{System Analysis}\label{ch:analysis}
+
+\section{Overall Architecture}
+The system uses the \textbf{combined model}: an ESP-NOW peer link between the two nodes for
+the control loop, and an IoT gateway that aggregates both nodes and connects them to CoreIOT.
+The ESP-NOW link keeps the greenhouse running (sensor $\rightarrow$ AI $\rightarrow$ relays)
+with no router, gateway or internet. The gateway adds a second AI layer that sees history,
+a local user interface and the cloud link (dashboard, RuleChain, alarms, OTA).
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{\input{figures/architecture.tikz}}
+  \caption{Overall system architecture. Solid arrows: telemetry; dashed arrows: control (RPC, attributes, OTA).}
+  \label{fig:arch}
+\end{figure}
+
+\section{Functional Decomposition}
+Each feature is split into acquisition, processing, transmission, storage, display and control.
+Table~\ref{tab:decomp} shows the decomposition of the main features.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Functional decomposition of the main features}\label{tab:decomp}
+  \begin{tabularx}{\textwidth}{@{}lXXXX@{}}
+    \toprule
+    Feature & Acquisition & Processing & Transmission / storage & Display / control \\
+    \midrule
+    F01 & DHT20 over I2C, two ADC channels & Calibrate soil, scale to \% & Shared state (mutex) & LCD, web page \\
+    F02--F03 & Shared state copy & Normalise, TFLM \texttt{Invoke}, hysteresis & ESP-NOW DECISION packet & Relays (AUTO) \\
+    F06, F08 & Local MQTT telemetry & Map node to child device & Gateway MQTT API to CoreIOT & Dashboard, RPC back to node \\
+    F09--F10 & Telemetry stream & EWMA z-score, rules & SQLite event + 10\,min snapshot; CoreIOT telemetry & Gateway Events tab, CoreIOT alarm \\
+    F11--F12 & CoreIOT telemetry & RuleChain filters & RPC to relay node, alarm & E-mail / web notification \\
+    F13 & Shared attributes \texttt{fw\_*} & Version compare, SHA-256 & HTTP download, \texttt{Update} & \texttt{fw\_state} on dashboard \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Feature Layers}
+
+\subsection{Sensor Layer}
+\textbf{Requirements:} climate quantities that drive the three actuators, sampled fast enough
+for a 2\,s control loop. \textbf{Choice:} DHT20 (temperature $\pm$0.5\,°C, humidity $\pm$3\,\%RH,
+I2C address 0x38) from the course kit (Lab~3), a light-sensor module and a capacitive soil
+moisture probe on two ADC inputs. All are sampled every 2\,s. Modbus RS485 (\el{T02}) and BLE
+sensors (\el{T03}) were considered but need extra hardware the group does not have; a Tasmota
+I2C node (\el{T01}) is kept as an optional extension.
+
+\subsection{Communication Layer}
+\begin{table}[H]
+  \centering\small
+  \caption{Links and protocols}\label{tab:links}
+  \begin{tabularx}{\textwidth}{@{}p{3.2cm}p{3.6cm}p{2cm}X@{}}
+    \toprule
+    Link & Protocol & Rate & Reason \\
+    \midrule
+    Sensors $\rightarrow$ node & I2C, ADC & 2\,s & On-board, simple \\
+    Sensor node $\leftrightarrow$ relay node & ESP-NOW broadcast, 41-byte packet & 2\,s + on change & No router needed, < 10\,ms latency, no pairing \\
+    Nodes $\leftrightarrow$ gateway & Wi-Fi + MQTT (Mosquitto) & 5--10\,s & LWT gives presence; RPC over topics \\
+    Gateway $\leftrightarrow$ CoreIOT & ThingsBoard Gateway MQTT API & 5\,s & One connection for all children (\el{T15}) \\
+    OTA image & HTTP from the gateway & on demand & Streaming into the OTA partition \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+ESP-NOW requires both nodes on the same Wi-Fi channel. Both join the same access point, and
+use channel 1 when no access point is reachable at start-up.
+
+\subsection{IoT Gateway Layer}
+A Python service on a PC (or Raspberry Pi): local MQTT bridge, CoreIOT link, RPC routing with
+request ids and a 10\,s timeout, SQLite event store and a FastAPI web UI. Python was chosen over
+Node-RED for unit tests and for sharing code with the training tools.
+
+\subsection{Artificial Intelligence Layer}
+Two levels. On the node, a small dense TinyML classifier decides every 2\,s whether the fan,
+the mist pump and the grow light are needed (\el{T04}); it is trained with the group's own
+tooling (\el{T05}). On the gateway, a streaming detector looks at history across nodes and
+raises events that a single reading cannot show: frozen sensor, sudden spike, ineffective fan,
+offline node (\el{T09}).
+
+\subsection{Application Layer and CoreIOT Platform}
+CoreIOT device profiles act as templates for the two node types; a dashboard shows gauges,
+charts, relay switches and alarms (\el{T11}); a RuleChain implements emergency control
+(\el{T12}); alarm rules send notifications (\el{T13}); the OTA module distributes firmware
+(\el{T14}).
+
+\section{Feature -- Technology Element Mapping}
+\begin{table}[H]
+  \centering\small
+  \caption{Feature to technology element mapping}\label{tab:mapping}
+  \begin{tabularx}{\textwidth}{@{}lcXl@{}}
+    \toprule
+    Code & Pts & Where in the repository & Features \\
+    \midrule
+    T04 & 1.0 & \file{firmware/sensor_node/src/tinyml.cpp} & F02 \\
+    T05 & 1.0 & \file{ml/}, gateway Data tab & F14 \\
+    T06 & 1.5 & \file{firmware/sensor_node/src/espnow_link.cpp}, \file{firmware/relay_node/src/main.cpp} & F03, F05 \\
+    T07 & 1.0 & \file{firmware/sensor_node/src/web_server.cpp} & F05 \\
+    T08 & 1.0 & \file{gateway/src/greenhouse_gw/local_bus.py}, \file{hub.py} & F06, F08 \\
+    T09 & 1.0 & \file{gateway/src/greenhouse_gw/ai.py} & F09 \\
+    T10 & 1.0 & \file{gateway/src/greenhouse_gw/web/} & F10 \\
+    T11 & 1.0 & CoreIOT profiles and dashboard (\file{docs/coreiot/SETUP.md}) & F07 \\
+    T12 & 1.0 & CoreIOT RuleChain & F11 \\
+    T13 & 0.5 & CoreIOT alarm rules and notifications & F12 \\
+    T14 & 2.0 & \file{firmware/sensor_node/src/ota.cpp}, gateway \texttt{/fw/} & F13 \\
+    T15 & 2.0 & \file{gateway/src/greenhouse_gw/tb_gateway.py} & F06 \\
+    N06 & 1.0 & Gateway web UI event log & F10 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+The lecturer confirmed that the Gateway MQTT API counts as \el{T15} and that one web
+application may count for both \el{T10} and \el{N06}.
+
+\section{New Technologies}
+Three technologies outside the course list are used. \textbf{FastAPI}, a Python web framework
+with WebSocket support, serves the gateway UI and REST API. \textbf{SQLite} stores events and
+their data snapshots in a single file with no server. \textbf{Mosquitto} is the local MQTT
+broker the nodes publish to.
+
+\section{Hardware List}
+\begin{table}[H]
+  \centering\small
+  \caption{Hardware}\label{tab:hw}
+  \begin{tabularx}{\textwidth}{@{}lcX@{}}
+    \toprule
+    Item & Qty & Use \\
+    \midrule
+    YoloUNO ESP32-S3 & 1 & Sensor node, TinyML, web server \\
+    YD-ESP32-C3-4IN4OUT relay board & 1 & 4 relays, 4 buttons \\
+    DHT20 temperature/humidity sensor & 1 & I2C \\
+    Light sensor module (analog) & 1 & ADC \\
+    Capacitive soil moisture sensor & 1 & ADC \\
+    LCD 16$\times$2 with PCF8574 I2C backpack & 1 & Local display \\
+    5\,V fan, 5\,V pump, LED lamp & 1 each & Relay loads \\
+    PC or Raspberry Pi & 1 & IoT gateway \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

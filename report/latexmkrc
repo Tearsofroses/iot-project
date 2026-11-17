@@ -1,0 +1,5 @@
+# latexmk configuration: LuaLaTeX + biber, output in build/
+$pdf_mode = 4;            # lualatex
+$out_dir = 'build';
+$bibtex_use = 2;          # run biber whenever refs.bib changes
+$lualatex = 'lualatex -interaction=nonstopmode -halt-on-error -file-line-error %O %S';

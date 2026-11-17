@@ -1,0 +1,142 @@
+% Cover page, submission information, task assignment, self-assessment, TOC, abbreviations.
+\begin{titlepage}
+  \setstretch{1.0}
+  \centering
+  {\large VIETNAM NATIONAL UNIVERSITY -- HO CHI MINH CITY\par}
+  {\large HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY\par}
+  {\large FACULTY OF COMPUTER SCIENCE AND ENGINEERING\par}
+  \vspace{1cm}
+  \IfFileExists{figures/hcmut_logo.png}{\includegraphics[width=3.2cm]{hcmut_logo.png}}{\fbox{\parbox[c][3.5cm][c]{4cm}{\centering HCMUT logo\\ \small(put figures/hcmut\_logo.png)}}}\par
+  \vspace{1cm}
+  {\Huge\bfseries COURSE PROJECT REPORT\par}
+  \vspace{0.5cm}
+  {\Large COURSE: INTERNET OF THINGS (IoT)\par}
+  \vspace{0.8cm}
+  {\large PROJECT TOPIC\par}
+  \vspace{0.3cm}
+  {\Large\bfseries \ProjectTitle\par}
+  \vspace{0.8cm}
+  {\large Instructor: Dr. Nguyễn Hòa Hưng\par}
+  {\large Class: \ClassCode{} -- Group: \GroupCode\par}
+  \vspace{0.8cm}
+  {\small\begin{tabular}{@{}clll@{}}
+    \toprule
+    No. & Full name & Student ID & Email \\
+    \midrule
+    1 & \MemberOneName & \MemberOneID & \MemberOneMail@hcmut.edu.vn \\
+    2 & \MemberTwoName & \MemberTwoID & \MemberTwoMail@hcmut.edu.vn \\
+    3 & \MemberThreeName & \MemberThreeID & \MemberThreeMail@hcmut.edu.vn \\
+    \bottomrule
+  \end{tabular}}
+  \vfill
+  {\large Ho Chi Minh City, \SubmissionDate\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+
+\section*{Submission Information}
+\addcontentsline{toc}{chapter}{Submission Information}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+  \toprule
+  Item & Link / Information \\
+  \midrule
+  GitHub repository & \url{\RepoURL} \\
+  Video demo & \VideoURL \\
+  CoreIOT dashboard (public link) & \DashboardURL \\
+  Submission date & \SubmissionDate \\
+  \bottomrule
+\end{tabularx}
+
+\section*{Task Assignment Table}
+\addcontentsline{toc}{chapter}{Task Assignment Table}
+The shares below must add up to 100\,\% and match the commit history on GitHub.
+
+\begin{tabularx}{\textwidth}{@{}clXc@{}}
+  \toprule
+  No. & Full name & Assigned tasks & Share \\
+  \midrule
+  1 & \MemberOneName & Sensor node firmware, TinyML pipeline and deployment (\el{T04}, \el{T05}), on-device web server (\el{T07}) & \todo{\%} \\
+  2 & \MemberTwoName & Relay node, ESP-NOW link (\el{T06}), OTA (\el{T14}), wiring and hardware bring-up & \todo{\%} \\
+  3 & \MemberThreeName & IoT gateway (\el{T08}, \el{T09}, \el{T10}, \el{T15}, \el{N06}), CoreIOT dashboard, RuleChain and alarms (\el{T11}--\el{T13}) & \todo{\%} \\
+  \bottomrule
+\end{tabularx}
+
+\section*{Technology Element Self-Assessment Table}
+\addcontentsline{toc}{chapter}{Technology Element Self-Assessment Table}
+Evidence: video timestamps refer to the demo video; source paths are relative to the repository root.
+
+\captionof{table}{Technology elements (maximum 8 points)}
+\small
+\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{5cm} c c c >{\raggedright\arraybackslash}p{3.6cm}@{}}
+  \toprule
+  ID & Technology element & Pts & Done? & Section & Evidence \\
+  \midrule
+  \endhead
+  \multicolumn{6}{@{}l}{\itshape Group 1 -- Sensors} \\
+  T01 & Sensor using I2C on Tasmota & 0.5 & No & -- & optional, see \file{firmware/tasmota/} \\
+  T02 & Sensor using Modbus RS485 & 1.0 & No & -- & -- \\
+  T03 & Sensor connected via BLE & 1.5 & No & -- & -- \\
+  \multicolumn{6}{@{}l}{\itshape Group 2 -- On-device AI (TinyML)} \\
+  T04 & Information inferred by TinyML on the device & 1.0 & Yes & \ref{sec:deploy} & video \todo{mm:ss}, \file{tinyml.cpp} \\
+  T05 & Tooling for data collection, training, export & 1.0 & Yes & \ref{sec:data}, \ref{sec:train} & gateway Data tab, \file{ml/train.py} \\
+  \multicolumn{6}{@{}l}{\itshape Group 3 -- Local communication and interfaces} \\
+  T06 & Wireless communication using ESP-NOW & 1.5 & Yes & \ref{sec:d2d} & video \todo{mm:ss} (router off) \\
+  T07 & On-device web server & 1.0 & Yes & \ref{sec:webserver} & Fig.~\ref{fig:nodeweb} \\
+  \multicolumn{6}{@{}l}{\itshape Group 4 -- Local IoT gateway} \\
+  T08 & IoT gateway on a PC & 1.0 & Yes & \ref{sec:gateway} & \file{gateway/} \\
+  T09 & AI on the gateway, events to the server & 1.0 & Yes & \ref{sec:gwai} & event log, CoreIOT telemetry \\
+  T10 & Monitoring and control UI on the gateway & 1.0 & Yes & \ref{sec:gwui} & Fig.~\ref{fig:gwoverview} \\
+  \multicolumn{6}{@{}l}{\itshape Group 5 -- CoreIOT platform} \\
+  T11 & Templates, dashboard, remote control & 1.0 & Yes & \ref{sec:dashboard} & \todo{dashboard screenshot} \\
+  T12 & RuleChain smart features & 1.0 & Yes & \ref{sec:rulechain} & \todo{rule chain screenshot} \\
+  T13 & Threshold alert notifications & 0.5 & Yes & \ref{sec:rulechain} & \todo{notification screenshot} \\
+  T14 & OTA firmware update & 2.0 & Yes & \ref{sec:ota} & video \todo{mm:ss} \\
+  T15 & CoreIOT gateway synchronised with the local gateway & 2.0 & Yes & \ref{sec:gwcloud} & \todo{device list screenshot} \\
+  \bottomrule
+\end{longtable}
+
+\captionof{table}{Advanced features (maximum 1 point)}
+\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{5cm} c c c >{\raggedright\arraybackslash}p{3.6cm}@{}}
+  \toprule
+  ID & Advanced feature & Pts & Done? & Section & Evidence \\
+  \midrule
+  N01 & Virtual assistant -- LLM & 1.0 & No & -- & -- \\
+  N02 & Voice -- Audio & 1.0 & No & -- & -- \\
+  N03 & LVGL-based display & 1.0 & No & -- & -- \\
+  N04 & AI on the device GPU & 1.0 & No & -- & -- \\
+  N05 & Custom mobile app & 1.0 & No & -- & -- \\
+  N06 & Custom dashboard that detects and records events & 1.0 & Yes & \ref{sec:advanced} & Fig.~\ref{fig:gwevent} \\
+  N07 & Self-deployed ThingsBoard & 1.0 & No & -- & -- \\
+  \bottomrule
+\end{longtable}
+\normalsize
+
+\textbf{Total self-assessed score:} Technology: 14/8 $\rightarrow$ 8 -- Advanced: 1/1.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\chapter*{List of Abbreviations}
+\addcontentsline{toc}{chapter}{List of Abbreviations}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+  \toprule
+  Abbreviation & Meaning \\
+  \midrule
+  ADC & Analog-to-Digital Converter \\
+  BLE & Bluetooth Low Energy \\
+  ESP-NOW & Espressif connectionless Wi-Fi peer-to-peer protocol \\
+  EWMA & Exponentially Weighted Moving Average \\
+  I2C & Inter-Integrated Circuit bus \\
+  LWT & MQTT Last Will and Testament \\
+  MQTT & Message Queuing Telemetry Transport \\
+  NVS & Non-Volatile Storage (ESP32 key/value flash) \\
+  OTA & Over-The-Air (remote firmware update) \\
+  RPC & Remote Procedure Call \\
+  TFLM & TensorFlow Lite for Microcontrollers \\
+  TinyML & Tiny Machine Learning \\
+  \bottomrule
+\end{tabularx}
+
+\clearpage
+\pagenumbering{arabic}
