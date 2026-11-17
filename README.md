@@ -9,7 +9,10 @@ with **CoreIOT** through the ThingsBoard Gateway MQTT API (dashboard, RuleChain,
 - Design and protocol spec: [docs/DESIGN.md](docs/DESIGN.md)
 - Status / what to do next: [docs/ROADMAP.md](docs/ROADMAP.md)
 - CoreIOT setup steps: [docs/coreiot/SETUP.md](docs/coreiot/SETUP.md)
-- Report draft: [docs/report/REPORT_DRAFT.md](docs/report/REPORT_DRAFT.md)
+- What to implement next: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
+- Hardware walkthrough (wiring, flashing, first tests): [docs/hardware/WALKTHROUGH.md](docs/hardware/WALKTHROUGH.md)
+- Report (LaTeX, PDF built by CI): [report/](report/README.md); latest PDF on the
+  [report-latest release](https://github.com/Tearsofroses/iot-project/releases/tag/report-latest)
 - Course documents (read-only): [docs/course/](docs/course/)
 
 Targeted elements: T04 T05 T06 T07 T08 T09 T10 T11 T12 T13 T14 T15 + N06 (≈ 14 points against the 8-point cap).
@@ -17,7 +20,7 @@ Targeted elements: T04 T05 T06 T07 T08 T09 T10 T11 T12 T13 T14 T15 + N06 (≈ 14
 ## Repository layout
 
 ```
-docs/                 design, roadmap, CoreIOT guide, report draft, screenshots, course PDFs
+docs/                 design, roadmap, implementation plan, hardware walkthrough, CoreIOT guide, screenshots, course PDFs
 firmware/common/      ESP-NOW packet shared by both boards
 firmware/sensor_node/ YoloUNO ESP32-S3 (PlatformIO): sensors, TinyML, ESP-NOW, web server, OTA
   test_host/          offline tests: C inference = Keras, packet + hysteresis
@@ -25,6 +28,7 @@ firmware/relay_node/  YD-ESP32-C3-4IN4OUT (PlatformIO): 4 relays, buttons, AUTO/
 firmware/tasmota/     Tasmota alternative for the relay board, optional T01
 gateway/              Python gateway (uv): CoreIOT link, AI events, web UI, simulator, tests
 ml/                   TinyML tooling: synthetic data, recording, training, export to C headers
+report/               course report in LaTeX (make -C report), built to PDF by .github/workflows/report.yml
 tools/fw_info.py      size + SHA-256 of a firmware image for CoreIOT OTA
 ```
 

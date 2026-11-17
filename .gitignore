@@ -14,3 +14,4 @@ firmware/sensor_node/test_host/test_proto
 ml/data/datasets/
 .DS_Store
 .vscode/
+report/build/

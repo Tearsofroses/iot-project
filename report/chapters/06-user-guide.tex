@@ -1,0 +1,47 @@
+\chapter{Source Code User Guide}\label{ch:guide}
+
+\section{Repository Link and Directory Structure}
+Repository: \url{\RepoURL}
+\begin{lstlisting}
+docs/                 design, roadmap, CoreIOT guide, hardware walkthrough, course PDFs
+firmware/common/      ESP-NOW packet shared by both boards
+firmware/sensor_node/ YoloUNO ESP32-S3 (PlatformIO): sensors, TinyML, ESP-NOW, web, OTA
+  test_host/          offline tests: C inference = Keras, packet + hysteresis
+firmware/relay_node/  YD-ESP32-C3-4IN4OUT (PlatformIO): 4 relays, buttons, AUTO/MANUAL
+firmware/tasmota/     Tasmota alternative for the relay board, optional T01
+gateway/              Python gateway (uv): CoreIOT link, AI events, web UI, simulator, tests
+ml/                   TinyML tooling: synthetic data, recording, training, export
+report/               this report (LaTeX)
+tools/fw_info.py      size + SHA-256 of a firmware image for CoreIOT OTA
+\end{lstlisting}
+
+\section{Environment Requirements}
+\begin{itemize}
+  \item VS Code with PlatformIO; the course board file \texttt{boards/yolo\_uno.json}.
+  \item Python $\geq$ 3.10 and \texttt{uv} for the gateway; Python 3.11 for \texttt{ml/} (TensorFlow 2.13).
+  \item Mosquitto MQTT broker on the gateway PC.
+  \item A CoreIOT account.
+\end{itemize}
+
+\section{Installation and Configuration}
+\begin{lstlisting}[language=bash]
+git clone https://github.com/Tearsofroses/iot-project && cd iot-project
+cp firmware/sensor_node/include/secrets.h.example firmware/sensor_node/include/secrets.h
+cp firmware/relay_node/include/secrets.h.example  firmware/relay_node/include/secrets.h
+cd gateway && cp config.example.yaml config.yaml && cp .env.example .env
+# put Wi-Fi credentials in secrets.h, the CoreIOT gateway token in .env
+\end{lstlisting}
+CoreIOT configuration (gateway device, profiles, dashboard, RuleChain, alarms, OTA) follows
+\file{docs/coreiot/SETUP.md}.
+
+\section{Build, Flash and Run}
+\begin{lstlisting}[language=bash]
+cd firmware/sensor_node && pio run -t upload && pio device monitor
+cd ../relay_node && pio run -t upload
+cd ../../gateway && uv sync --extra dev && uv run pytest
+mosquitto -v &
+uv run greenhouse-gw              # web UI on http://localhost:8080
+\end{lstlisting}
+The full hardware procedure, from wiring to the first end-to-end test, is in
+\file{docs/hardware/WALKTHROUGH.md}. This report is built with \texttt{make -C report}; the
+GitHub Actions workflow \file{.github/workflows/report.yml} builds it on every push.

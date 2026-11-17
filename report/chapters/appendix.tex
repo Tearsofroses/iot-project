@@ -1,0 +1,24 @@
+\chapter{Use of AI Tools and Reused Material}
+
+\section*{Use of AI tools}
+Course rule 6 requires the extent of AI use to be stated.
+\todo{state honestly, e.g.: ``An AI assistant (Claude) generated the initial project skeleton,
+design document, gateway code, firmware drafts and this report's LaTeX structure. The group
+reviewed it, built and tested it on hardware, fixed \ldots{} and produced all measurements.''
+Each member must be able to explain their own part.}
+
+\section*{Reused material}
+DHT20 and LCD usage and the TinyML task pattern follow the course labs and the Week~11 lecture
+\cite{course}. The CoreIOT connection follows the ThingsBoard Gateway MQTT API documentation
+\cite{tbgateway}. Everything else was written by the group.
+
+\chapter{Demo Video Script}
+\begin{enumerate}
+  \item 0:00 Architecture (Fig.~\ref{fig:arch}), feature list and element list.
+  \item Hardware tour; LCD and NeoPixel; the node's web page (\el{T07}).
+  \item Heat the sensor: TinyML score rises, the fan relay clicks (\el{T04}, \el{T06}); switch the router off and repeat.
+  \item Gateway UI: live data, relay control, Data tab recording and a training run (\el{T05}, \el{T08}, \el{T10}).
+  \item CoreIOT: devices created by the gateway (\el{T15}), dashboard and remote switch (\el{T11}), RuleChain emergency control (\el{T12}), alarm e-mail (\el{T13}).
+  \item Gateway AI: freeze or unplug the sensor, see the event with its snapshot and the same event on CoreIOT (\el{T09}, \el{N06}).
+  \item OTA from 1.0.0 to 1.1.0 with the progress states (\el{T14}).
+\end{enumerate}

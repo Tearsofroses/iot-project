@@ -1,7 +1,9 @@
 # Roadmap and status
 
 Read this first when you continue the project. Design: [DESIGN.md](DESIGN.md).
-CoreIOT clicks: [coreiot/SETUP.md](coreiot/SETUP.md). Report text: [report/REPORT_DRAFT.md](report/REPORT_DRAFT.md).
+CoreIOT clicks: [coreiot/SETUP.md](coreiot/SETUP.md). Ordered work list for the code:
+[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Lab steps: [hardware/WALKTHROUGH.md](hardware/WALKTHROUGH.md).
+Report: [`report/`](../report/README.md) (LaTeX; `make -C report todo` lists what is missing).
 
 Legend: ✅ done and tested here · 🟡 written, needs the real hardware/cloud · ⬜ not started
 
@@ -19,7 +21,7 @@ Legend: ✅ done and tested here · 🟡 written, needs the real hardware/cloud 
 | Alarms + notifications | T13 | ⬜ | SETUP.md §5 |
 | OTA | T14 | 🟡 | Code done on node + gateway; needs SETUP.md §6 on hardware |
 | Tasmota I2C sensor (optional) | T01 | ⬜ | `firmware/tasmota/README.md` |
-| Report | — | 🟡 | Draft chapters in REPORT_DRAFT.md; fill measurements, screenshots, names, then paste into the .docx template |
+| Report | — | 🟡 | LaTeX in `report/`, PDF built by CI (artifact + `report-latest` release). Fill `meta.tex`, screenshots, measurements (`make -C report todo`) |
 | Demo video | — | ⬜ | Script at the end of REPORT_DRAFT.md |
 
 ## Next steps, in order

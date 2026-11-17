@@ -1,0 +1,44 @@
+% Overall architecture (Fig. 2.1). Edit here; no external drawing tool needed.
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=5pt, fill=#1},
+  box/.default=white,
+  tel/.style={-{Stealth[length=2.2mm]}, thick},
+  ctl/.style={-{Stealth[length=2.2mm]}, thick, dashed},
+  lbl/.style={font=\scriptsize, align=center, fill=white, inner sep=1pt},
+  node distance=1.4cm and 1.2cm,
+]
+  % Cloud
+  \node[box=blue!8, minimum width=14cm] (cloud) {%
+    \textbf{CoreIOT (ThingsBoard)} --- gateway device \texttt{gh-gateway} with children \texttt{gh-sensor-01}, \texttt{gh-relay-01} (T15)\\
+    Profiles + dashboard (T11) $\cdot$ RuleChain (T12) $\cdot$ Alarms / notifications (T13) $\cdot$ OTA packages (T14)};
+
+  % Users
+  \node[box=gray!10, above=0.9cm of cloud] (user) {User: web dashboard / phone, e-mail};
+  \draw[tel] (cloud.north) -- node[lbl, right=2pt] {HTTPS} (user.south);
+
+  % Gateway
+  \node[box=orange!10, minimum width=14cm, below=2.0cm of cloud] (gw) {%
+    \textbf{IoT gateway (PC / Raspberry Pi, Python)}\\
+    MQTT bridge (T08) $\cdot$ AI events (T09) $\cdot$ web UI :8080 + event log (T10, N06) $\cdot$ data recording (T05) $\cdot$ firmware server (T14)\\
+    Mosquitto broker :1883};
+
+  \draw[tel] ([xshift=-3cm]gw.north) -- node[lbl] {MQTT Gateway API\\telemetry, connect} ([xshift=-3cm]cloud.south);
+  \draw[ctl] ([xshift=3cm]cloud.south) -- node[lbl] {RPC, shared attributes\\(thresholds, \texttt{fw\_*})} ([xshift=3cm]gw.north);
+
+  % Nodes
+  \node[box=green!8, below left=2.2cm and -5.6cm of gw, text width=5.6cm] (sensor) {%
+    \textbf{Sensor node} \texttt{gh-sensor-01}\\YoloUNO ESP32-S3\\
+    DHT20 (I2C), light, soil (ADC), LCD\\TinyML (T04) $\cdot$ web server (T07) $\cdot$ OTA (T14)};
+  \node[box=green!8, below right=2.2cm and -5.6cm of gw, text width=5.6cm] (relay) {%
+    \textbf{Relay node} \texttt{gh-relay-01}\\YD-ESP32-C3-4IN4OUT\\
+    R1 fan $\cdot$ R2 mist $\cdot$ R3 light $\cdot$ R4 alarm\\4 buttons $\cdot$ AUTO / MANUAL};
+
+  \draw[tel] ([xshift=-0.6cm]sensor.north) -- node[lbl, left=1pt] {Wi-Fi MQTT\\telemetry, LWT} ([xshift=-0.6cm]sensor.north |- gw.south);
+  \draw[ctl] ([xshift=0.6cm]sensor.north |- gw.south) -- node[lbl, right=1pt] {cmd, attr} ([xshift=0.6cm]sensor.north);
+  \draw[tel] ([xshift=0.6cm]relay.north) -- node[lbl, right=1pt] {Wi-Fi MQTT\\state, LWT} ([xshift=0.6cm]relay.north |- gw.south);
+  \draw[ctl] ([xshift=-0.6cm]relay.north |- gw.south) -- node[lbl, left=1pt] {cmd} ([xshift=-0.6cm]relay.north);
+
+  \draw[ctl] ([yshift=0.3cm]sensor.east) -- node[lbl, above=2pt] {ESP-NOW DECISION / COMMAND (T06)} ([yshift=0.3cm]relay.west);
+  \draw[tel] ([yshift=-0.3cm]relay.west) -- node[lbl, below=2pt] {ESP-NOW STATE (ack)} ([yshift=-0.3cm]sensor.east);
+\end{tikzpicture}
