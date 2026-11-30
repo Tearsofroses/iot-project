@@ -26,19 +26,25 @@
   \draw[tel] ([xshift=-3cm]gw.north) -- node[lbl] {MQTT Gateway API\\telemetry, connect} ([xshift=-3cm]cloud.south);
   \draw[ctl] ([xshift=3cm]cloud.south) -- node[lbl] {RPC, shared attributes\\(thresholds, \texttt{fw\_*})} ([xshift=3cm]gw.north);
 
-  % Nodes
-  \node[box=green!8, below left=2.2cm and -5.6cm of gw, text width=5.6cm] (sensor) {%
+  % Nodes: same width, same height and same top edge, so every link below is strictly
+  % vertical or horizontal (the `|-` / `-|` path operators enforce it).
+  \coordinate (nodetop) at ($(gw.south)+(0,-2.2cm)$);
+  \node[box=green!8, anchor=north, text width=5.0cm, minimum height=3.4cm] (sensor)
+    at ($(nodetop)+(-5.0cm,0)$) {%
     \textbf{Sensor node} \texttt{gh-sensor-01}\\YoloUNO ESP32-S3\\
     DHT20 (I2C), light, soil (ADC), LCD\\TinyML (T04) $\cdot$ web server (T07) $\cdot$ OTA (T14)};
-  \node[box=green!8, below right=2.2cm and -5.6cm of gw, text width=5.6cm] (relay) {%
+  \node[box=green!8, anchor=north, text width=5.0cm, minimum height=3.4cm] (relay)
+    at ($(nodetop)+(5.0cm,0)$) {%
     \textbf{Relay node} \texttt{gh-relay-01}\\YD-ESP32-C3-4IN4OUT\\
     R1 fan $\cdot$ R2 mist $\cdot$ R3 light $\cdot$ R4 alarm\\4 buttons $\cdot$ AUTO / MANUAL};
 
-  \draw[tel] ([xshift=-0.6cm]sensor.north) -- node[lbl, left=1pt] {Wi-Fi MQTT\\telemetry, LWT} ([xshift=-0.6cm]sensor.north |- gw.south);
-  \draw[ctl] ([xshift=0.6cm]sensor.north |- gw.south) -- node[lbl, right=1pt] {cmd, attr} ([xshift=0.6cm]sensor.north);
-  \draw[tel] ([xshift=0.6cm]relay.north) -- node[lbl, right=1pt] {Wi-Fi MQTT\\state, LWT} ([xshift=0.6cm]relay.north |- gw.south);
-  \draw[ctl] ([xshift=-0.6cm]relay.north |- gw.south) -- node[lbl, left=1pt] {cmd} ([xshift=-0.6cm]relay.north);
+  % Node <-> gateway: vertical links (x fixed on the node, y taken from the gateway edge).
+  \draw[tel] ([xshift=-0.8cm]sensor.north) -- node[lbl, left=2pt] {Wi-Fi MQTT\\telemetry, LWT} ([xshift=-0.8cm]sensor.north |- gw.south);
+  \draw[ctl] ([xshift=0.8cm]sensor.north |- gw.south) -- node[lbl, right=2pt] {cmd, attr} ([xshift=0.8cm]sensor.north);
+  \draw[tel] ([xshift=0.8cm]relay.north) -- node[lbl, right=2pt] {Wi-Fi MQTT\\state, LWT} ([xshift=0.8cm]relay.north |- gw.south);
+  \draw[ctl] ([xshift=-0.8cm]relay.north |- gw.south) -- node[lbl, left=2pt] {cmd} ([xshift=-0.8cm]relay.north);
 
-  \draw[ctl] ([yshift=0.3cm]sensor.east) -- node[lbl, above=2pt] {ESP-NOW DECISION / COMMAND (T06)} ([yshift=0.3cm]relay.west);
-  \draw[tel] ([yshift=-0.3cm]relay.west) -- node[lbl, below=2pt] {ESP-NOW STATE (ack)} ([yshift=-0.3cm]sensor.east);
+  % Sensor <-> relay: horizontal links (y fixed on the sensor node, x taken from the relay edge).
+  \draw[ctl] ([yshift=0.45cm]sensor.east) -- node[lbl, above=2pt] {ESP-NOW (T06)\\DECISION / COMMAND} ([yshift=0.45cm]sensor.east -| relay.west);
+  \draw[tel] ([yshift=-0.45cm]sensor.east -| relay.west) -- node[lbl, below=2pt] {ESP-NOW\\STATE (ack)} ([yshift=-0.45cm]sensor.east);
 \end{tikzpicture}
