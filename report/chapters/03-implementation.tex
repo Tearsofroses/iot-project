@@ -184,11 +184,43 @@ stored in SQLite with a 10-minute data snapshot and sent to CoreIOT as telemetry
 \section{CoreIOT Platform}
 
 \subsection{Device Profile, Template and Dashboard (T11)}\label{sec:dashboard}
-Profiles \texttt{GH Sensor} and \texttt{GH Relay} hold alarm rules and OTA settings for each
-device type. The ``Smart Greenhouse'' dashboard uses entity aliases for the sensor, relay and
-gateway devices, with gauges, time-series charts of the readings and TinyML scores, four relay
-switch widgets (RPC \texttt{setRelay}/\texttt{getState}), an AUTO/MANUAL switch and an alarm
-table. Configuration steps: \file{docs/coreiot/SETUP.md}.
+Three device profiles act as templates: \texttt{GH Gateway} for the gateway device (marked
+\emph{Is gateway}), and \texttt{GH Sensor} and \texttt{GH Relay} for the child devices, which hold
+the alarm rules and OTA settings of each node type. The sensor device carries the shared
+attributes \texttt{max\_temp} = 35, \texttt{min\_soil} = 20 and \texttt{interval\_ms} = 2000, and a
+\texttt{Controls} relation to \texttt{gh-relay-01} that the RuleChain follows
+(Section~\ref{sec:rulechain}).
+
+The ``Smart Greenhouse'' dashboard (Figure~\ref{fig:dashboard}) uses four entity aliases:
+\texttt{sensor}, \texttt{relay} and \texttt{gateway} (one device each) and \texttt{all} (the three
+devices). Table~\ref{tab:dashwidgets} lists its 15 widgets. The relay switches read their state
+from the relay node's telemetry (\texttt{r1}--\texttt{r4}, \texttt{mode}), so they follow the
+physical relays and the buttons, and a click sends a two-way RPC that the gateway routes to the
+node. Because \texttt{setRelay} puts the node in MANUAL mode, the AUTO/MANUAL switch flips
+together with any relay switch. The dashboard is public at \DashboardURL; the public view shows
+the same live data. Configuration steps: \file{docs/coreiot/SETUP.md}.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Widgets of the ``Smart Greenhouse'' dashboard}\label{tab:dashwidgets}
+  \begin{tabular}{@{}p{0.33\textwidth}p{0.17\textwidth}p{0.42\textwidth}@{}}
+    \toprule
+    Widget & Alias & Keys / RPC \\
+    \midrule
+    Temperature gauge & sensor & \texttt{temp} (0--60\,\textdegree C) \\
+    Simple gauges $\times$3 & sensor & \texttt{hum}, \texttt{light}, \texttt{soil} (\%) \\
+    Time-series line chart (last hour) & sensor & \texttt{temp}, \texttt{hum}, \texttt{light}, \texttt{soil} \\
+    Bar chart, TinyML output scores & sensor & \texttt{ai\_fan}, \texttt{ai\_mist}, \texttt{ai\_light} \\
+    Switches $\times$4 (fan, mist, light, pump) & relay & state \texttt{r1}--\texttt{r4}; RPC \texttt{setRelay \{ch, on\}} \\
+    AUTO/MANUAL switch & relay & state \texttt{mode}; RPC \texttt{setMode \{mode\}} \\
+    Radial gauge, anomaly score & gateway & \texttt{anomaly\_score} (0--1) \\
+    Time-series table, AI events (24\,h) & gateway & \texttt{event}, \texttt{event\_severity}, \texttt{event\_node}, \texttt{event\_message} \\
+    Alarms table (30 days) & all & alarms of Section~\ref{sec:rulechain} \\
+    Entities table, node health & all & \texttt{current\_fw\_version}, \texttt{rssi}, \texttt{active} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \begin{figure}[H]
   \centering
   \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
