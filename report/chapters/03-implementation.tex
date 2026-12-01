@@ -106,8 +106,9 @@ within the MQTT keep-alive time.
 \subsection{CoreIOT side (T15)}\label{sec:gwcloud}
 The gateway logs in to \texttt{app.coreiot.io:1883} with the token of a CoreIOT device marked
 \emph{Is gateway} and uses the ThingsBoard Gateway MQTT API \cite{tbgateway}:
-\texttt{v1/gateway/connect} and \texttt{disconnect} follow node presence, so CoreIOT creates
-\texttt{gh-sensor-01} and \texttt{gh-relay-01} itself; \texttt{v1/gateway/telemetry} carries
+\texttt{v1/gateway/connect} and \texttt{disconnect} follow node presence, so CoreIOT shows
+\texttt{gh-sensor-01} and \texttt{gh-relay-01} as active child devices of the gateway (and
+creates them on the first connect if they do not exist); \texttt{v1/gateway/telemetry} carries
 timestamped values; shared attributes (thresholds, OTA fields) are requested at start and
 pushed on every change; server-side RPCs arrive on \texttt{v1/gateway/rpc} and are routed to
 \texttt{gh/<node>/cmd} with a request id and a 10\,s timeout. The gateway's own telemetry
@@ -117,7 +118,7 @@ carries the AI events (Section~\ref{sec:gwai}). Code: \file{gateway/src/greenhou
 \begin{figure}[H]
   \centering
   \IfFileExists{figures/coreiot_devices.png}{\includegraphics[width=0.9\textwidth]{coreiot_devices.png}}{\fbox{\parbox[c][4cm][c]{0.9\textwidth}{\centering\todo{CoreIOT device list showing the two nodes created by gh-gateway: figures/coreiot\_devices.png}}}}
-  \caption{Child devices created by the gateway on CoreIOT}\label{fig:coreiotdevices}
+  \caption{The gateway and its two child devices on CoreIOT, active during a run of the gateway with the node simulator}\label{fig:coreiotdevices}
 \end{figure}
 
 \subsection{Web UI (T10)}\label{sec:gwui}
@@ -184,29 +185,93 @@ stored in SQLite with a 10-minute data snapshot and sent to CoreIOT as telemetry
 \section{CoreIOT Platform}
 
 \subsection{Device Profile, Template and Dashboard (T11)}\label{sec:dashboard}
-Profiles \texttt{GH Sensor} and \texttt{GH Relay} hold alarm rules and OTA settings for each
-device type. The ``Smart Greenhouse'' dashboard uses entity aliases for the sensor, relay and
-gateway devices, with gauges, time-series charts of the readings and TinyML scores, four relay
-switch widgets (RPC \texttt{setRelay}/\texttt{getState}), an AUTO/MANUAL switch and an alarm
-table. Configuration steps: \file{docs/coreiot/SETUP.md}.
+Three device profiles act as templates: \texttt{GH Gateway} for the gateway device (marked
+\emph{Is gateway}), and \texttt{GH Sensor} and \texttt{GH Relay} for the child devices, which hold
+the alarm rules and OTA settings of each node type. The sensor device carries the shared
+attributes \texttt{max\_temp} = 35, \texttt{min\_soil} = 20 and \texttt{interval\_ms} = 2000, and a
+\texttt{Controls} relation to \texttt{gh-relay-01} that the RuleChain follows
+(Section~\ref{sec:rulechain}).
+
+The ``Smart Greenhouse'' dashboard (Figure~\ref{fig:dashboard}) uses four entity aliases:
+\texttt{sensor}, \texttt{relay} and \texttt{gateway} (one device each) and \texttt{all} (the three
+devices). Table~\ref{tab:dashwidgets} lists its 15 widgets. The relay switches read their state
+from the relay node's telemetry (\texttt{r1}--\texttt{r4}, \texttt{mode}), so they follow the
+physical relays and the buttons, and a click sends a two-way RPC that the gateway routes to the
+node. Because \texttt{setRelay} puts the node in MANUAL mode, the AUTO/MANUAL switch flips
+together with any relay switch. The dashboard is public (link in the Submission Information table) and the public view shows
+the same live data. Configuration steps: \file{docs/coreiot/SETUP.md}.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Widgets of the ``Smart Greenhouse'' dashboard}\label{tab:dashwidgets}
+  \begin{tabular}{@{}p{0.33\textwidth}p{0.17\textwidth}p{0.42\textwidth}@{}}
+    \toprule
+    Widget & Alias & Keys / RPC \\
+    \midrule
+    Temperature gauge & sensor & \texttt{temp} (0--60\,\textdegree C) \\
+    Simple gauges $\times$3 & sensor & \texttt{hum}, \texttt{light}, \texttt{soil} (\%) \\
+    Time-series line chart (last hour) & sensor & \texttt{temp}, \texttt{hum}, \texttt{light}, \texttt{soil} \\
+    Bar chart, TinyML output scores & sensor & \texttt{ai\_fan}, \texttt{ai\_mist}, \texttt{ai\_light} \\
+    Switches $\times$4 (fan, mist, light, pump) & relay & state \texttt{r1}--\texttt{r4}; RPC \texttt{setRelay \{ch, on\}} \\
+    AUTO/MANUAL switch & relay & state \texttt{mode}; RPC \texttt{setMode \{mode\}} \\
+    Radial gauge, anomaly score & gateway & \texttt{anomaly\_score} (0--1) \\
+    Time-series table, AI events (24\,h) & gateway & \texttt{event}, \texttt{event\_severity}, \texttt{event\_node}, \texttt{event\_message} \\
+    Alarms table (30 days) & all & alarms of Section~\ref{sec:rulechain} \\
+    Entities table, node health & all & \texttt{current\_fw\_version}, \texttt{rssi}, \texttt{active} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
-  \caption{CoreIOT dashboard}\label{fig:dashboard}
+  \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
+  \caption{CoreIOT ``Smart Greenhouse'' dashboard during a heatwave run of the node simulator through the real gateway \todo{replace with a screenshot from the hardware run}}\label{fig:dashboard}
 \end{figure}
 
 \subsection{RuleChain (T12) and Notification Alerts (T13)}\label{sec:rulechain}
-The root rule chain forwards sensor telemetry to an ``emergency control'' chain: a script
-filter compares \texttt{temp} with the device's \texttt{max\_temp} attribute and, through the
-\emph{Controls} relation, sends RPC \texttt{setRelay} to the relay node; a second branch does
-the same for soil moisture and the mist pump, and a third returns the relay node to AUTO when
-the temperature has dropped 3\,°C below the limit. Alarm rules in the profiles raise
-\emph{critical} alarms for T > 35\,°C and soil < 20\,\%, and the notification centre sends an
-e-mail. Gateway AI events with severity \texttt{critical} create alarms on \texttt{gh-gateway}.
+The device profiles \texttt{GH Sensor} and \texttt{GH Gateway} use the rule chain
+``Greenhouse control'' (Figure~\ref{fig:rulechain}). It keeps the default behaviour of the Root
+chain (device-profile alarm processing, saving telemetry and attributes, RPC routing) and adds
+two branches on \emph{Post telemetry}:
+\begin{itemize}
+  \item \textbf{Emergency control.} A script filter keeps messages from \texttt{GH Sensor}
+  devices. The originator-attributes node adds the shared attributes \texttt{max\_temp} and
+  \texttt{min\_soil} and the server attribute \texttt{emergency} to the metadata. A TBEL script
+  then decides: \texttt{temp} > \texttt{max\_temp} gives \texttt{setRelay \{ch: 1, on: true\}}
+  (fan); \texttt{soil} < \texttt{min\_soil} gives \texttt{setRelay \{ch: 2, on: true\}} (mist);
+  and, after an emergency, \texttt{temp} < \texttt{max\_temp} $-$ 3\,°C gives
+  \texttt{setMode \{mode: AUTO\}}. A change-originator node follows the \emph{Controls}
+  relation from \texttt{gh-sensor-01} to \texttt{gh-relay-01}, and an RPC-request node (10\,s
+  timeout) sends the command, which the gateway routes to the relay node. In parallel the
+  \texttt{emergency} flag is stored as a server attribute of the sensor.
+  \item \textbf{Gateway AI events.} A script filter keeps telemetry with an \texttt{event}
+  of severity \texttt{critical} and creates a CRITICAL alarm ``Gateway AI event'' on
+  \texttt{gh-gateway} with the event, node and message as details.
+\end{itemize}
+Alarm rules in the \texttt{GH Sensor} profile raise \emph{High temperature} (CRITICAL,
+\texttt{temp} above the device's \texttt{max\_temp}, default 35\,°C, for 30\,s; cleared below
+33\,°C), \emph{Dry soil} (MAJOR, \texttt{soil} below \texttt{min\_soil}, default 20\,\%; cleared
+above 25\,\%) and \emph{Sensor node quiet} (WARNING, device inactive for 60\,s). A notification
+rule ``Greenhouse alarms'' sends a web (bell) notification and an e-mail to the tenant
+administrators whenever one of these alarms, or a gateway AI alarm, is created.
 \begin{figure}[H]
   \centering
   \IfFileExists{figures/coreiot_rulechain.png}{\includegraphics[width=\textwidth]{coreiot_rulechain.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{RuleChain screenshot: figures/coreiot\_rulechain.png}}}}
-  \caption{Emergency-control RuleChain}\label{fig:rulechain}
+  \caption{RuleChain ``Greenhouse control'' on CoreIOT}\label{fig:rulechain}
+\end{figure}
+
+In the simulator run the temperature passed 35\,°C: the gateway reported a critical
+\texttt{threshold} event, the rule chain sent \texttt{setRelay \{ch: 1, on: true\}} and the relay
+node turned the fan on, and CoreIOT raised the alarms and notifications of
+Figure~\ref{fig:notification}. When the temperature fell below 32\,°C the chain sent
+\texttt{setMode AUTO} and local control resumed. The first version of the chain re-sent
+\texttt{setRelay} with every telemetry message while the temperature stayed high (19 RPCs in
+90\,s); the \texttt{emergency} flag now suppresses repeats until the chain returns to AUTO.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\textwidth]{coreiot_notification.png}
+  \caption{CoreIOT notifications for the \emph{High temperature} and \emph{Gateway AI event}
+  alarms (simulator run)}\label{fig:notification}
 \end{figure}
 
 \subsection{OTA Firmware Update (T14)}\label{sec:ota}
