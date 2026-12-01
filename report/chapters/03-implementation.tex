@@ -228,17 +228,35 @@ the same live data. Configuration steps: \file{docs/coreiot/SETUP.md}.
 \end{figure}
 
 \subsection{RuleChain (T12) and Notification Alerts (T13)}\label{sec:rulechain}
-The root rule chain forwards sensor telemetry to an ``emergency control'' chain: a script
-filter compares \texttt{temp} with the device's \texttt{max\_temp} attribute and, through the
-\emph{Controls} relation, sends RPC \texttt{setRelay} to the relay node; a second branch does
-the same for soil moisture and the mist pump, and a third returns the relay node to AUTO when
-the temperature has dropped 3\,°C below the limit. Alarm rules in the profiles raise
-\emph{critical} alarms for T > 35\,°C and soil < 20\,\%, and the notification centre sends an
-e-mail. Gateway AI events with severity \texttt{critical} create alarms on \texttt{gh-gateway}.
+The device profiles \texttt{GH Sensor} and \texttt{GH Gateway} use the rule chain
+``Greenhouse control'' (Figure~\ref{fig:rulechain}). It keeps the default behaviour of the Root
+chain (device-profile alarm processing, saving telemetry and attributes, RPC routing) and adds
+two branches on \emph{Post telemetry}:
+\begin{itemize}
+  \item \textbf{Emergency control.} A script filter keeps messages from \texttt{GH Sensor}
+  devices. The originator-attributes node adds the shared attributes \texttt{max\_temp} and
+  \texttt{min\_soil} and the server attribute \texttt{emergency} to the metadata. A TBEL script
+  then decides: \texttt{temp} > \texttt{max\_temp} gives \texttt{setRelay \{ch: 1, on: true\}}
+  (fan); \texttt{soil} < \texttt{min\_soil} gives \texttt{setRelay \{ch: 2, on: true\}} (mist);
+  and, after an emergency, \texttt{temp} < \texttt{max\_temp} $-$ 3\,°C gives
+  \texttt{setMode \{mode: AUTO\}}. A change-originator node follows the \emph{Controls}
+  relation from \texttt{gh-sensor-01} to \texttt{gh-relay-01}, and an RPC-request node (10\,s
+  timeout) sends the command, which the gateway routes to the relay node. In parallel the
+  \texttt{emergency} flag is stored as a server attribute of the sensor.
+  \item \textbf{Gateway AI events.} A script filter keeps telemetry with an \texttt{event}
+  of severity \texttt{critical} and creates a CRITICAL alarm ``Gateway AI event'' on
+  \texttt{gh-gateway} with the event, node and message as details.
+\end{itemize}
+Alarm rules in the \texttt{GH Sensor} profile raise \emph{High temperature} (CRITICAL,
+\texttt{temp} above the device's \texttt{max\_temp}, default 35\,°C, for 30\,s; cleared below
+33\,°C), \emph{Dry soil} (MAJOR, \texttt{soil} below \texttt{min\_soil}, default 20\,\%; cleared
+above 25\,\%) and \emph{Sensor node quiet} (WARNING, device inactive for 60\,s). A notification
+rule ``Greenhouse alarms'' sends a web (bell) notification and an e-mail to the tenant
+administrators whenever one of these alarms, or a gateway AI alarm, is created.
 \begin{figure}[H]
   \centering
   \IfFileExists{figures/coreiot_rulechain.png}{\includegraphics[width=\textwidth]{coreiot_rulechain.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{RuleChain screenshot: figures/coreiot\_rulechain.png}}}}
-  \caption{Emergency-control RuleChain}\label{fig:rulechain}
+  \caption{RuleChain ``Greenhouse control'' on CoreIOT}\label{fig:rulechain}
 \end{figure}
 
 \subsection{OTA Firmware Update (T14)}\label{sec:ota}
