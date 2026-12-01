@@ -106,8 +106,9 @@ within the MQTT keep-alive time.
 \subsection{CoreIOT side (T15)}\label{sec:gwcloud}
 The gateway logs in to \texttt{app.coreiot.io:1883} with the token of a CoreIOT device marked
 \emph{Is gateway} and uses the ThingsBoard Gateway MQTT API \cite{tbgateway}:
-\texttt{v1/gateway/connect} and \texttt{disconnect} follow node presence, so CoreIOT creates
-\texttt{gh-sensor-01} and \texttt{gh-relay-01} itself; \texttt{v1/gateway/telemetry} carries
+\texttt{v1/gateway/connect} and \texttt{disconnect} follow node presence, so CoreIOT shows
+\texttt{gh-sensor-01} and \texttt{gh-relay-01} as active child devices of the gateway (and
+creates them on the first connect if they do not exist); \texttt{v1/gateway/telemetry} carries
 timestamped values; shared attributes (thresholds, OTA fields) are requested at start and
 pushed on every change; server-side RPCs arrive on \texttt{v1/gateway/rpc} and are routed to
 \texttt{gh/<node>/cmd} with a request id and a 10\,s timeout. The gateway's own telemetry
@@ -117,7 +118,7 @@ carries the AI events (Section~\ref{sec:gwai}). Code: \file{gateway/src/greenhou
 \begin{figure}[H]
   \centering
   \IfFileExists{figures/coreiot_devices.png}{\includegraphics[width=0.9\textwidth]{coreiot_devices.png}}{\fbox{\parbox[c][4cm][c]{0.9\textwidth}{\centering\todo{CoreIOT device list showing the two nodes created by gh-gateway: figures/coreiot\_devices.png}}}}
-  \caption{Child devices created by the gateway on CoreIOT}\label{fig:coreiotdevices}
+  \caption{The gateway and its two child devices on CoreIOT, active during a run of the gateway with the node simulator}\label{fig:coreiotdevices}
 \end{figure}
 
 \subsection{Web UI (T10)}\label{sec:gwui}
@@ -224,7 +225,7 @@ the same live data. Configuration steps: \file{docs/coreiot/SETUP.md}.
 \begin{figure}[H]
   \centering
   \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
-  \caption{CoreIOT ``Smart Greenhouse'' dashboard (public view, before the gateway is connected)}\label{fig:dashboard}
+  \caption{CoreIOT ``Smart Greenhouse'' dashboard during a heatwave run of the node simulator through the real gateway \todo{replace with a screenshot from the hardware run}}\label{fig:dashboard}
 \end{figure}
 
 \subsection{RuleChain (T12) and Notification Alerts (T13)}\label{sec:rulechain}
@@ -257,6 +258,20 @@ administrators whenever one of these alarms, or a gateway AI alarm, is created.
   \centering
   \IfFileExists{figures/coreiot_rulechain.png}{\includegraphics[width=\textwidth]{coreiot_rulechain.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{RuleChain screenshot: figures/coreiot\_rulechain.png}}}}
   \caption{RuleChain ``Greenhouse control'' on CoreIOT}\label{fig:rulechain}
+\end{figure}
+
+In the simulator run the temperature passed 35\,°C: the gateway reported a critical
+\texttt{threshold} event, the rule chain sent \texttt{setRelay \{ch: 1, on: true\}} and the relay
+node turned the fan on, and CoreIOT raised the alarms and notifications of
+Figure~\ref{fig:notification}. When the temperature fell below 32\,°C the chain sent
+\texttt{setMode AUTO} and local control resumed. The first version of the chain re-sent
+\texttt{setRelay} with every telemetry message while the temperature stayed high (19 RPCs in
+90\,s); the \texttt{emergency} flag now suppresses repeats until the chain returns to AUTO.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\textwidth]{coreiot_notification.png}
+  \caption{CoreIOT notifications for the \emph{High temperature} and \emph{Gateway AI event}
+  alarms (simulator run)}\label{fig:notification}
 \end{figure}
 
 \subsection{OTA Firmware Update (T14)}\label{sec:ota}
