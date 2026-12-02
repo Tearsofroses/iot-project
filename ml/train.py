@@ -76,6 +76,19 @@ def metrics(y_true: np.ndarray, p: np.ndarray) -> dict:
     return out
 
 
+def build_model(tf):
+    """4 -> 16 -> 8 -> 3 MLP (243 parameters). Shared with evaluate.py so both use one architecture."""
+    model = tf.keras.Sequential([
+        tf.keras.layers.Input(shape=(len(FEATURES),)),
+        tf.keras.layers.Dense(16, activation="relu"),
+        tf.keras.layers.Dense(8, activation="relu"),
+        tf.keras.layers.Dense(len(OUTPUTS), activation="sigmoid"),
+    ])
+    model.compile(optimizer=tf.keras.optimizers.Adam(0.01), loss="binary_crossentropy",
+                  metrics=["binary_accuracy"])
+    return model
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data", nargs="+", default=[str(HERE / "data" / "*.csv")])
@@ -95,16 +108,15 @@ def main() -> None:
     mean, std = x[tr].mean(0), x[tr].std(0) + 1e-6
     xn = (x - mean) / std
 
-    model = tf.keras.Sequential([
-        tf.keras.layers.Input(shape=(len(FEATURES),)),
-        tf.keras.layers.Dense(16, activation="relu"),
-        tf.keras.layers.Dense(8, activation="relu"),
-        tf.keras.layers.Dense(len(OUTPUTS), activation="sigmoid"),
-    ])
-    model.compile(optimizer=tf.keras.optimizers.Adam(0.01), loss="binary_crossentropy",
-                  metrics=["binary_accuracy"])
-    model.fit(xn[tr], y[tr], epochs=args.epochs, batch_size=64, validation_split=0.1, verbose=0)
+    model = build_model(tf)
+    hist = model.fit(xn[tr], y[tr], epochs=args.epochs, batch_size=64, validation_split=0.1, verbose=0)
     p_test = model.predict(xn[te], verbose=0)
+    # Keep what evaluate.py needs to draw the deployed model's plots (training curves, score histograms ...).
+    (HERE / "out").mkdir(exist_ok=True)
+    (HERE / "out" / "history.json").write_text(json.dumps(
+        {k: [round(float(v), 6) for v in vals] for k, vals in hist.history.items()}))
+    np.savez_compressed(HERE / "out" / "ref_split.npz", x_test=x[te], y_test=y[te], p_test=p_test,
+                        mean=mean, std=std, seed=args.seed)
     m = metrics(y[te], p_test)
     m["_info"] = {"rows": int(len(x)), "train": int(len(tr)), "test": int(len(te)),
                   "files": [str(Path(f).name) for f in files], "params": int(model.count_params()),

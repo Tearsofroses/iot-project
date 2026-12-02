@@ -1,0 +1,280 @@
+{
+  "rows": 4000,
+  "files": [
+    "synthetic.csv"
+  ],
+  "split_mode": "random",
+  "synthetic_rows": 4000,
+  "tensorflow": "2.13.1",
+  "epochs": 120,
+  "splits": {
+    "n": 100,
+    "need_fan": {
+      "accuracy": {
+        "mean": 0.9076,
+        "std": 0.01,
+        "min": 0.8862,
+        "max": 0.9275
+      },
+      "precision": {
+        "mean": 0.9022,
+        "std": 0.0265,
+        "min": 0.8155,
+        "max": 0.9467
+      },
+      "recall": {
+        "mean": 0.8846,
+        "std": 0.0315,
+        "min": 0.811,
+        "max": 0.9563
+      },
+      "f1": {
+        "mean": 0.8925,
+        "std": 0.0123,
+        "min": 0.8652,
+        "max": 0.9204
+      }
+    },
+    "need_mist": {
+      "accuracy": {
+        "mean": 0.9425,
+        "std": 0.0083,
+        "min": 0.9225,
+        "max": 0.9625
+      },
+      "precision": {
+        "mean": 0.916,
+        "std": 0.0243,
+        "min": 0.8175,
+        "max": 0.9673
+      },
+      "recall": {
+        "mean": 0.9074,
+        "std": 0.0293,
+        "min": 0.816,
+        "max": 0.9639
+      },
+      "f1": {
+        "mean": 0.9111,
+        "std": 0.0136,
+        "min": 0.8692,
+        "max": 0.9421
+      }
+    },
+    "need_light": {
+      "accuracy": {
+        "mean": 0.9734,
+        "std": 0.0053,
+        "min": 0.9537,
+        "max": 0.985
+      },
+      "precision": {
+        "mean": 0.9601,
+        "std": 0.0159,
+        "min": 0.8923,
+        "max": 0.9926
+      },
+      "recall": {
+        "mean": 0.9641,
+        "std": 0.0143,
+        "min": 0.9243,
+        "max": 0.9932
+      },
+      "f1": {
+        "mean": 0.9619,
+        "std": 0.0075,
+        "min": 0.94,
+        "max": 0.9786
+      }
+    }
+  },
+  "deployed": {
+    "weights": "model_weights.h",
+    "parameters": 243,
+    "test_rows": 800,
+    "need_fan": {
+      "accuracy": 0.9137,
+      "precision": 0.8685,
+      "recall": 0.9563,
+      "f1": 0.9103,
+      "confusion": {
+        "tp": 350,
+        "fp": 53,
+        "fn": 16,
+        "tn": 381
+      }
+    },
+    "need_mist": {
+      "accuracy": 0.9437,
+      "precision": 0.9091,
+      "recall": 0.9127,
+      "f1": 0.9109,
+      "confusion": {
+        "tp": 230,
+        "fp": 23,
+        "fn": 22,
+        "tn": 525
+      }
+    },
+    "need_light": {
+      "accuracy": 0.98,
+      "precision": 0.9631,
+      "recall": 0.9829,
+      "f1": 0.9729,
+      "confusion": {
+        "tp": 287,
+        "fp": 11,
+        "fn": 5,
+        "tn": 497
+      }
+    },
+    "max_abs_diff_numpy_vs_keras": 8.940696716308594e-07,
+    "ece": {
+      "need_fan": 0.03414617004105821,
+      "need_mist": 0.017371727852150798,
+      "need_light": 0.010558737523970194
+    },
+    "best_threshold": {
+      "need_fan": {
+        "threshold": 0.55,
+        "f1": 0.9156
+      },
+      "need_mist": {
+        "threshold": 0.7,
+        "f1": 0.9167
+      },
+      "need_light": {
+        "threshold": 0.42,
+        "f1": 0.9747
+      }
+    },
+    "decision_map_mean_abs_gap_to_rule": {
+      "need_fan": 0.03370407621153177,
+      "need_mist": 0.04650098248132686,
+      "need_light": 0.006328231061784984
+    }
+  },
+  "noise_test": {
+    "sigma": [
+      0.5,
+      3.0,
+      3.0,
+      3.0
+    ],
+    "multiples": [
+      0,
+      0.5,
+      1,
+      2,
+      3,
+      4
+    ],
+    "accuracy": {
+      "need_fan": [
+        0.9137,
+        0.9121,
+        0.9054,
+        0.8787,
+        0.8563,
+        0.838
+      ],
+      "need_mist": [
+        0.9437,
+        0.9458,
+        0.9381,
+        0.9129,
+        0.8815,
+        0.8484
+      ],
+      "need_light": [
+        0.98,
+        0.9771,
+        0.9738,
+        0.959,
+        0.9406,
+        0.9156
+      ]
+    }
+  },
+  "bayes_bound_synthetic_test": {
+    "need_fan": {
+      "expected_accuracy": 0.923,
+      "rule_accuracy_on_labels": 0.9325,
+      "model_accuracy": 0.9137
+    },
+    "need_mist": {
+      "expected_accuracy": 0.9578,
+      "rule_accuracy_on_labels": 0.9475,
+      "model_accuracy": 0.9437
+    },
+    "need_light": {
+      "expected_accuracy": 0.9791,
+      "rule_accuracy_on_labels": 0.98,
+      "model_accuracy": 0.98
+    }
+  },
+  "learning_curve": {
+    "sizes": [
+      100,
+      250,
+      500,
+      1000,
+      2000,
+      3200
+    ],
+    "need_fan": {
+      "mean": [
+        0.8795,
+        0.8967,
+        0.912,
+        0.9172,
+        0.9215,
+        0.92
+      ],
+      "std": [
+        0.0066,
+        0.0086,
+        0.0074,
+        0.0058,
+        0.0053,
+        0.006
+      ]
+    },
+    "need_mist": {
+      "mean": [
+        0.9085,
+        0.934,
+        0.9373,
+        0.9418,
+        0.9457,
+        0.9473
+      ],
+      "std": [
+        0.0135,
+        0.0092,
+        0.0048,
+        0.004,
+        0.0029,
+        0.0035
+      ]
+    },
+    "need_light": {
+      "mean": [
+        0.9565,
+        0.9698,
+        0.9698,
+        0.976,
+        0.9745,
+        0.9755
+      ],
+      "std": [
+        0.0109,
+        0.0042,
+        0.0062,
+        0.0022,
+        0.0036,
+        0.0017
+      ]
+    }
+  }
+}

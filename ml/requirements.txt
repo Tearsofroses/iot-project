@@ -4,3 +4,5 @@ tensorflow-cpu==2.13.*; platform_machine != "arm64"
 tensorflow==2.13.*; platform_machine == "arm64"
 numpy<2
 paho-mqtt>=2.0
+matplotlib>=3.7     # evaluate.py, clean.py --plot
+pytest>=8           # python -m pytest tests  (clean.py)

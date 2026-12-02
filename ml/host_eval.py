@@ -6,6 +6,7 @@ No TensorFlow needed. Usage: python ml/host_eval.py [--data 'ml/data/*.csv'] [--
 """
 import argparse
 import pathlib
+import shutil
 import subprocess
 
 import numpy as np
@@ -26,7 +27,10 @@ def main() -> None:
     te = idx[int(0.8 * len(x)):]
     rows = "\n".join(",".join([*(f"{v:.4f}" for v in x[i]), *(str(int(v)) for v in y[i])]) for i in te)
     exe = HOST / "eval_host"
-    subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-o", str(exe), str(HOST / "eval_host.c"), "-lm"], check=True)
+    cc = next((c for c in ("cc", "gcc", "clang") if shutil.which(c)), None)   # Windows has gcc, not cc
+    if cc is None:
+        raise SystemExit("no C compiler on PATH (cc, gcc or clang)")
+    subprocess.run([cc, "-std=c11", "-O2", "-Wall", "-o", str(exe), str(HOST / "eval_host.c"), "-lm"], check=True)
     print(subprocess.run([str(exe)], input=rows + "\n", text=True, capture_output=True, check=True).stdout, end="")
 
 
