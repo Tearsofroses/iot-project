@@ -1,0 +1,399 @@
+{
+  "scope": "SOFTWARE-IN-THE-LOOP measurement: simulated nodes, loopback Mosquitto brokers and a fake CoreIOT client on one PC. No ESP32, no ESP-NOW radio, no real CoreIOT. Not lab data.",
+  "generated": "2026-12-03T00:28:37",
+  "environment": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "cores": 32,
+    "python": "3.11.9",
+    "paho_mqtt": "2.x",
+    "broker": "Mosquitto 2.1.4",
+    "transport": "TCP loopback 127.0.0.1, MQTT 3.1.1, QoS 0 nodes / QoS 1 gateway"
+  },
+  "parameters": {
+    "samples": 300,
+    "period": 0.1,
+    "rpcs": 60,
+    "sensor_rpcs": 20,
+    "thresholds": 30,
+    "stuck": 5,
+    "offline": 5,
+    "restarts": 10,
+    "outage_s": "2,4,6,10,20",
+    "local_port": 18831,
+    "cloud_port": 18832,
+    "seed": 3,
+    "quick": false
+  },
+  "telemetry": {
+    "gh-sensor-01": {
+      "delivered": "300/300",
+      "node_to_gw_ms": {
+        "n": 300,
+        "mean": 0.463,
+        "median": 0.438,
+        "p95": 0.786,
+        "max": 1.447,
+        "min": 0.228,
+        "std": 0.168
+      },
+      "gw_processing_ms": {
+        "n": 300,
+        "mean": 0.052,
+        "median": 0.05,
+        "p95": 0.085,
+        "max": 0.26,
+        "min": 0.026,
+        "std": 0.022
+      },
+      "puback_ms": {
+        "n": 300,
+        "mean": 0.423,
+        "median": 0.391,
+        "p95": 0.755,
+        "max": 1.19,
+        "min": 0.127,
+        "std": 0.164
+      },
+      "gw_to_cloud_ms": {
+        "n": 300,
+        "mean": 0.384,
+        "median": 0.359,
+        "p95": 0.658,
+        "max": 1.034,
+        "min": 0.155,
+        "std": 0.136
+      },
+      "end_to_end_ms": {
+        "n": 300,
+        "mean": 0.9,
+        "median": 0.827,
+        "p95": 1.406,
+        "max": 1.949,
+        "min": 0.472,
+        "std": 0.257
+      }
+    },
+    "gh-relay-01": {
+      "delivered": "300/300",
+      "node_to_gw_ms": {
+        "n": 300,
+        "mean": 0.414,
+        "median": 0.382,
+        "p95": 0.711,
+        "max": 1.149,
+        "min": 0.16,
+        "std": 0.171
+      },
+      "gw_processing_ms": {
+        "n": 300,
+        "mean": 0.04,
+        "median": 0.039,
+        "p95": 0.068,
+        "max": 0.161,
+        "min": 0.02,
+        "std": 0.018
+      },
+      "puback_ms": {
+        "n": 300,
+        "mean": 0.395,
+        "median": 0.366,
+        "p95": 0.701,
+        "max": 0.945,
+        "min": 0.121,
+        "std": 0.159
+      },
+      "gw_to_cloud_ms": {
+        "n": 300,
+        "mean": 0.369,
+        "median": 0.34,
+        "p95": 0.66,
+        "max": 0.872,
+        "min": 0.101,
+        "std": 0.138
+      },
+      "end_to_end_ms": {
+        "n": 300,
+        "mean": 0.822,
+        "median": 0.76,
+        "p95": 1.351,
+        "max": 1.856,
+        "min": 0.43,
+        "std": 0.254
+      }
+    }
+  },
+  "rpc": {
+    "gh-relay-01.setRelay": {
+      "answered": "60/60",
+      "cloud_to_gateway_ms": {
+        "n": 60,
+        "mean": 0.409,
+        "median": 0.377,
+        "p95": 0.736,
+        "max": 0.893,
+        "min": 0.18,
+        "std": 0.164
+      },
+      "gateway_to_node_ms": {
+        "n": 60,
+        "mean": 0.422,
+        "median": 0.393,
+        "p95": 0.706,
+        "max": 0.885,
+        "min": 0.182,
+        "std": 0.152
+      },
+      "node_to_gateway_ms": {
+        "n": 60,
+        "mean": 0.315,
+        "median": 0.296,
+        "p95": 0.516,
+        "max": 0.551,
+        "min": 0.145,
+        "std": 0.105
+      },
+      "gateway_to_cloud_ms": {
+        "n": 60,
+        "mean": 0.381,
+        "median": 0.363,
+        "p95": 0.648,
+        "max": 0.749,
+        "min": 0.143,
+        "std": 0.137
+      },
+      "total_ms": {
+        "n": 60,
+        "mean": 1.526,
+        "median": 1.427,
+        "p95": 2.106,
+        "max": 2.461,
+        "min": 0.911,
+        "std": 0.361
+      }
+    },
+    "gh-sensor-01.getState": {
+      "answered": "20/20",
+      "cloud_to_gateway_ms": {
+        "n": 20,
+        "mean": 0.374,
+        "median": 0.343,
+        "p95": 0.54,
+        "max": 0.613,
+        "min": 0.236,
+        "std": 0.111
+      },
+      "gateway_to_node_ms": {
+        "n": 20,
+        "mean": 0.436,
+        "median": 0.407,
+        "p95": 0.653,
+        "max": 0.965,
+        "min": 0.173,
+        "std": 0.18
+      },
+      "node_to_gateway_ms": {
+        "n": 20,
+        "mean": 0.237,
+        "median": 0.174,
+        "p95": 0.418,
+        "max": 0.701,
+        "min": 0.111,
+        "std": 0.136
+      },
+      "gateway_to_cloud_ms": {
+        "n": 20,
+        "mean": 0.27,
+        "median": 0.262,
+        "p95": 0.465,
+        "max": 0.54,
+        "min": 0.123,
+        "std": 0.111
+      },
+      "total_ms": {
+        "n": 20,
+        "mean": 1.317,
+        "median": 1.305,
+        "p95": 1.907,
+        "max": 2.148,
+        "min": 0.836,
+        "std": 0.356
+      }
+    }
+  },
+  "events": {
+    "threshold": {
+      "node_publish_to_event_stored_ms": {
+        "n": 30,
+        "mean": 9.035,
+        "median": 8.971,
+        "p95": 10.372,
+        "max": 10.982,
+        "min": 7.967,
+        "std": 0.745
+      },
+      "node_publish_to_cloud_ms": {
+        "n": 30,
+        "mean": 9.393,
+        "median": 9.349,
+        "p95": 10.772,
+        "max": 11.241,
+        "min": 8.199,
+        "std": 0.78
+      }
+    },
+    "sensor_stuck": {
+      "metrics": "temp,hum",
+      "stuck_window_samples": 12,
+      "samples_until_event": {
+        "n": 5,
+        "mean": 12.0,
+        "median": 12.0,
+        "p95": 12.0,
+        "max": 12,
+        "min": 12,
+        "std": 0.0
+      },
+      "last_sample_to_cloud_ms": {
+        "n": 5,
+        "mean": 10.075,
+        "median": 10.247,
+        "p95": 10.6,
+        "max": 10.661,
+        "min": 9.436,
+        "std": 0.451
+      }
+    },
+    "sensor_stuck_light_soil": {
+      "metrics": "light,soil",
+      "stuck_window_samples": 60,
+      "samples_until_event": {
+        "n": 5,
+        "mean": 60.0,
+        "median": 60.0,
+        "p95": 60.0,
+        "max": 60,
+        "min": 60,
+        "std": 0.0
+      },
+      "last_sample_to_cloud_ms": {
+        "n": 5,
+        "mean": 10.314,
+        "median": 10.706,
+        "p95": 11.876,
+        "max": 12.162,
+        "min": 8.584,
+        "std": 1.232
+      }
+    },
+    "node_offline_no_lwt": {
+      "configured_offline_after_s": 30,
+      "silence_to_cloud_event_s": {
+        "n": 5,
+        "mean": 30.618,
+        "median": 30.618,
+        "p95": 30.631,
+        "max": 30.632,
+        "min": 30.604,
+        "std": 0.01
+      }
+    }
+  },
+  "gateway_restart": {
+    "runs": 10,
+    "definition": "ms after the new gateway process starts",
+    "cloud_link_up_ms": {
+      "n": 10,
+      "mean": 11.149,
+      "median": 5.216,
+      "p95": 24.167,
+      "max": 26.02,
+      "min": 2.544,
+      "std": 9.054
+    },
+    "sensor_announced_to_cloud_ms": {
+      "n": 10,
+      "mean": 16.389,
+      "median": 19.255,
+      "p95": 25.171,
+      "max": 27.478,
+      "min": 4.412,
+      "std": 7.902
+    },
+    "relay_announced_to_cloud_ms": {
+      "n": 10,
+      "mean": 16.598,
+      "median": 19.399,
+      "p95": 25.214,
+      "max": 27.522,
+      "min": 4.454,
+      "std": 7.942
+    },
+    "first_telemetry_published_ms": {
+      "n": 10,
+      "mean": 199.157,
+      "median": 198.995,
+      "p95": 199.84,
+      "max": 199.904,
+      "min": 198.702,
+      "std": 0.448
+    }
+  },
+  "cloud_outage": {
+    "runs": 5,
+    "definition": "ms after the cloud broker process is (re)started; it accepts connections ~20 ms later",
+    "per_run": [
+      {
+        "outage_s": 2.0,
+        "gateway_reconnected_ms": 30.564,
+        "children_announced_ms": 30.903,
+        "sensor_samples_never_reached_broker": "4/4"
+      },
+      {
+        "outage_s": 4.0,
+        "gateway_reconnected_ms": 1040.166,
+        "children_announced_ms": 1041.636,
+        "sensor_samples_never_reached_broker": "8/8"
+      },
+      {
+        "outage_s": 6.0,
+        "gateway_reconnected_ms": 58.042,
+        "children_announced_ms": 58.461,
+        "sensor_samples_never_reached_broker": "12/12"
+      },
+      {
+        "outage_s": 10.0,
+        "gateway_reconnected_ms": 1077.711,
+        "children_announced_ms": 1078.529,
+        "sensor_samples_never_reached_broker": "19/20"
+      },
+      {
+        "outage_s": 20.0,
+        "gateway_reconnected_ms": 1099.63,
+        "children_announced_ms": 1100.02,
+        "sensor_samples_never_reached_broker": "39/40"
+      }
+    ],
+    "gateway_reconnected_ms": {
+      "n": 5,
+      "mean": 661.223,
+      "median": 1040.166,
+      "p95": 1095.246,
+      "max": 1099.63,
+      "min": 30.564,
+      "std": 504.147
+    },
+    "children_announced_ms": {
+      "n": 5,
+      "mean": 661.91,
+      "median": 1041.636,
+      "p95": 1095.722,
+      "max": 1100.02,
+      "min": 30.903,
+      "std": 504.386
+    },
+    "sensor_samples_in_outage_window": 84,
+    "never_reached_cloud_broker": 82,
+    "note": "paho retries with a back-off that doubles from 1 s up to 30 s (TbGatewayLink); after the broker is back the gateway waits for the next scheduled attempt, so the delay is whatever is left of the current back-off interval (worst case about 30 s, see the per-run table). The hub does not buffer telemetry while the link is down"
+  }
+}

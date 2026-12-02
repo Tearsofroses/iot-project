@@ -1,0 +1,17 @@
+# SOFTWARE-IN-THE-LOOP measurement: simulated nodes, loopback Mosquitto brokers and a fake CoreIOT client on one PC. No ESP32, no ESP-NOW radio, no real CoreIOT. Not lab data.
+scenario,run,link_up_ms,sensor_announced_ms,relay_announced_ms,first_telemetry_ms,outage_s,telemetry_lost_in_outage
+gateway_restart,1,6.036,6.346,6.393,198.816,,
+gateway_restart,2,4.397,18.775,18.896,199.73,,
+gateway_restart,3,2.552,21.983,22.149,198.702,,
+gateway_restart,4,21.903,22.352,22.393,198.927,,
+gateway_restart,5,4.12,4.412,4.454,198.715,,
+gateway_restart,6,21.301,22.05,22.362,199.762,,
+gateway_restart,7,26.02,27.478,27.522,199.063,,
+gateway_restart,8,18.75,19.736,19.902,199.214,,
+gateway_restart,9,2.544,16.251,17.371,198.739,,
+gateway_restart,10,3.866,4.504,4.542,199.904,,
+cloud_outage,1,30.564,,30.903,,2.0,4/4
+cloud_outage,2,1040.166,,1041.636,,4.0,8/8
+cloud_outage,3,58.042,,58.461,,6.0,12/12
+cloud_outage,4,1077.711,,1078.529,,10.0,19/20
+cloud_outage,5,1099.63,,1100.02,,20.0,39/40

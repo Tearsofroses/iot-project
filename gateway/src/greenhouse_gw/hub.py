@@ -71,6 +71,7 @@ class Hub:
         self._lock = threading.RLock()
         self._last_stats = 0.0
         self.cloud_online = False
+        self.on_event: Callable[[Event, int], None] | None = None   # e.g. Telegram notifier
         self.stats = {"local_rx": 0, "cloud_tx": 0, "rpc_from_cloud": 0, "events": 0}
 
     # ------------------------------------------------------------------ cloud helpers
@@ -255,6 +256,11 @@ class Hub:
             eid = self.events.add(ev, self.snapshot(ev.node, ev.ts))
             self.stats["events"] += 1
             log.info("event #%d %s/%s: %s", eid, ev.node, ev.type, ev.message)
+            if self.on_event:
+                try:
+                    self.on_event(ev, eid)
+                except Exception:  # noqa: BLE001 - an alert channel must never break routing
+                    log.exception("event hook failed")
             self._cloud(self.proto.own_telemetry({
                 "event": ev.type, "event_severity": ev.severity, "event_node": ev.node,
                 "event_message": ev.message, "event_id": eid,

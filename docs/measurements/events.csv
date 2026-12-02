@@ -1,0 +1,47 @@
+# SOFTWARE-IN-THE-LOOP measurement: simulated nodes, loopback Mosquitto brokers and a fake CoreIOT client on one PC. No ESP32, no ESP-NOW radio, no real CoreIOT. Not lab data.
+event,run,stored_ms,cloud_ms,note
+threshold,1,8.975,9.904,temp 36.5 > max_temp 35
+threshold,2,8.608,8.903,temp 36.5 > max_temp 35
+threshold,3,8.392,8.917,temp 36.5 > max_temp 35
+threshold,4,8.963,9.309,temp 36.5 > max_temp 35
+threshold,5,9.557,9.92,temp 36.5 > max_temp 35
+threshold,6,9.116,9.348,temp 36.5 > max_temp 35
+threshold,7,8.094,8.293,temp 36.5 > max_temp 35
+threshold,8,10.178,10.52,temp 36.5 > max_temp 35
+threshold,9,9.581,10.156,temp 36.5 > max_temp 35
+threshold,10,9.533,9.937,temp 36.5 > max_temp 35
+threshold,11,8.968,9.394,temp 36.5 > max_temp 35
+threshold,12,9.463,10.077,temp 36.5 > max_temp 35
+threshold,13,10.53,10.979,temp 36.5 > max_temp 35
+threshold,14,8.909,9.114,temp 36.5 > max_temp 35
+threshold,15,10.982,11.241,temp 36.5 > max_temp 35
+threshold,16,9.55,9.763,temp 36.5 > max_temp 35
+threshold,17,9.121,9.433,temp 36.5 > max_temp 35
+threshold,18,8.13,8.596,temp 36.5 > max_temp 35
+threshold,19,8.284,8.494,temp 36.5 > max_temp 35
+threshold,20,9.468,9.736,temp 36.5 > max_temp 35
+threshold,21,8.35,8.664,temp 36.5 > max_temp 35
+threshold,22,8.874,9.34,temp 36.5 > max_temp 35
+threshold,23,9.478,9.701,temp 36.5 > max_temp 35
+threshold,24,8.606,8.813,temp 36.5 > max_temp 35
+threshold,25,8.016,8.199,temp 36.5 > max_temp 35
+threshold,26,9.825,10.255,temp 36.5 > max_temp 35
+threshold,27,9.063,9.35,temp 36.5 > max_temp 35
+threshold,28,7.967,8.35,temp 36.5 > max_temp 35
+threshold,29,8.164,8.432,temp 36.5 > max_temp 35
+threshold,30,8.302,8.64,temp 36.5 > max_temp 35
+sensor_stuck,1,,10.247,temp/hum: event after 12 identical samples received (window 12)
+sensor_stuck,2,,9.436,temp/hum: event after 12 identical samples received (window 12)
+sensor_stuck,3,,10.661,temp/hum: event after 12 identical samples received (window 12)
+sensor_stuck,4,,9.675,temp/hum: event after 12 identical samples received (window 12)
+sensor_stuck,5,,10.354,temp/hum: event after 12 identical samples received (window 12)
+sensor_stuck,1,,10.73,light/soil: event after 60 identical samples received (window 60)
+sensor_stuck,2,,10.706,light/soil: event after 60 identical samples received (window 60)
+sensor_stuck,3,,12.162,light/soil: event after 60 identical samples received (window 60)
+sensor_stuck,4,,9.389,light/soil: event after 60 identical samples received (window 60)
+sensor_stuck,5,,8.584,light/soil: event after 60 identical samples received (window 60)
+node_offline,1,,30603.9,"silent without LWT, offline_after_s=30"
+node_offline,2,,30611.0,"silent without LWT, offline_after_s=30"
+node_offline,3,,30618.1,"silent without LWT, offline_after_s=30"
+node_offline,4,,30625.0,"silent without LWT, offline_after_s=30"
+node_offline,5,,30631.6,"silent without LWT, offline_after_s=30"

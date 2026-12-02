@@ -23,3 +23,10 @@ ai:
   cooldown_s: 300
   max_temp: 35.0
   min_soil: 20.0
+  stuck_window_fast: 12  # identical samples before temp/hum count as stuck (12 x 5 s = 60 s)
+  stuck_window: 60       # same for light/soil, whole percentages that can repeat (60 x 5 s = 300 s)
+telegram:                # optional alert channel, off by default (token + chat id live in .env)
+  enabled: false
+  min_severity: warning  # info | warning | critical
+  rate_limit_per_min: 10
+  poll_commands: true    # answer /status, /events, /help sent from the configured chat

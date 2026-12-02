@@ -21,7 +21,7 @@ def clock():
 
 @pytest.fixture
 def hub(tmp_path, clock):
-    cfg = Config(ai=AiConfig(warmup=5, stuck_window=10, cooldown_s=60, fan_window_s=120))
+    cfg = Config(ai=AiConfig(warmup=5, stuck_window=10, stuck_window_fast=6, cooldown_s=60, fan_window_s=120))
     cloud, local = [], []
     h = Hub(cfg, EventStore(":memory:"), Recorder(tmp_path / "ds"), cloud.append,
             lambda t, p: local.append((t, p)), clock=clock)

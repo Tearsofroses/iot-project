@@ -5,7 +5,8 @@ explicit timestamp so the tests can drive it.
 
 Detectors
   spike            |z| of a value against its EWMA mean/variance > z_threshold
-  sensor_stuck     a metric does not change at all for `stuck_window` samples
+  sensor_stuck     a metric does not change at all for `stuck_window_fast` samples (temp, hum:
+                   12 x 5 s = 60 s) or `stuck_window` samples (light, soil: 60 x 5 s = 300 s)
   fan_ineffective  fan relay on for fan_window_s but temperature did not fall
   threshold        temp > max_temp or soil < min_soil (re-armed after recovery)
   node_offline     LWT "offline" or no data for offline_after_s
@@ -20,6 +21,8 @@ from dataclasses import asdict, dataclass, field
 from .config import AiConfig
 
 METRICS = ("temp", "hum", "light", "soil")
+FAST_STUCK_METRICS = ("temp", "hum")   # DHT20 values never repeat exactly while the sensor works
+
 
 
 @dataclass
@@ -126,6 +129,10 @@ class GatewayAI:
             self._check_fan(node, bool(values["r1"]), ts, out)
         return out
 
+    def _stuck_window(self, metric: str) -> int:
+        """Samples without any change before `metric` is reported stuck (see AiConfig)."""
+        return self.cfg.stuck_window_fast if metric in FAST_STUCK_METRICS else self.cfg.stuck_window
+
     def _check_metric(self, node: str, m: str, v: float, ts: float, out: list[Event]) -> None:
         key = (node, m)
         st = self.stats.setdefault(key, Ewma())
@@ -139,7 +146,7 @@ class GatewayAI:
             self._clear(node, "spike", m)
         st.add(v)
 
-        win = self.recent.setdefault(key, deque(maxlen=self.cfg.stuck_window))
+        win = self.recent.setdefault(key, deque(maxlen=self._stuck_window(m)))
         win.append(v)
         if len(win) == win.maxlen and max(win) - min(win) < 1e-6:
             self._emit(out, Event(ts, node, "sensor_stuck", "warning",

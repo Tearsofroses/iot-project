@@ -16,6 +16,7 @@ dev = ["pytest>=8", "httpx>=0.27"]
 [project.scripts]
 greenhouse-gw = "greenhouse_gw.main:main"
 greenhouse-sim = "greenhouse_gw.sim:main"
+greenhouse-measure = "greenhouse_gw.measure:main"
 
 [build-system]
 requires = ["hatchling"]

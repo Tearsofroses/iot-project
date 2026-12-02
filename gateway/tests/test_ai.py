@@ -1,7 +1,8 @@
 from greenhouse_gw.ai import Ewma, GatewayAI
 from greenhouse_gw.config import AiConfig
 
-CFG = AiConfig(warmup=5, stuck_window=10, cooldown_s=60, fan_window_s=120, offline_after_s=30)
+CFG = AiConfig(warmup=5, stuck_window=10, stuck_window_fast=6, cooldown_s=60, fan_window_s=120,
+               offline_after_s=30)
 
 
 def feed(ai, n, start, step=5.0, **vals):
@@ -34,6 +35,29 @@ def test_sensor_stuck():
     feed(ai, 10, 0, temp=lambda i: 25 + i * 0.1)
     evs = feed(ai, 10, 100, temp=26.0)
     assert any(e.type == "sensor_stuck" and e.metric == "temp" for e in evs)
+
+
+def test_temp_stuck_fires_on_exactly_the_fast_window():
+    ai = GatewayAI(CFG)                                    # fast window: 6 samples
+    feed(ai, 8, 0, temp=lambda i: 25 + i * 0.1)
+    evs = feed(ai, 5, 100, temp=26.0)                      # the window still holds a changing value
+    assert not [e for e in evs if e.type == "sensor_stuck"]
+    evs = feed(ai, 1, 125, temp=26.0)                      # 6th identical sample completes it
+    assert [e for e in evs if e.type == "sensor_stuck" and e.metric == "temp"]
+
+
+def test_light_and_soil_keep_the_long_window():
+    ai = GatewayAI(CFG)                                    # slow window: 10 samples
+    evs = feed(ai, 9, 0, light=40.0, soil=55.0)
+    assert not [e for e in evs if e.type == "sensor_stuck"]
+    evs = feed(ai, 1, 45, light=40.0, soil=55.0)
+    assert {e.metric for e in evs if e.type == "sensor_stuck"} == {"light", "soil"}
+
+
+def test_default_fast_window_meets_the_60_second_objective():
+    cfg = AiConfig()
+    assert cfg.stuck_window_fast * 5 <= 60                 # firmware PUBLISH_MS = 5000, objective O6
+    assert cfg.stuck_window > cfg.stuck_window_fast
 
 
 def test_threshold_rearms_after_recovery():
