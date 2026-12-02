@@ -34,6 +34,7 @@ void sensors_task(void *);
 void tinyml_task(void *);
 void net_task(void *);
 void web_task(void *);
+bool net_ap_mode();  // true while the Wi-Fi setup access point is up (provision.cpp / net.cpp)
 bool espnow_begin();
 void espnow_send_decision(const AppState &s, uint8_t want);
 void espnow_send_command(uint8_t ch, uint8_t on);  // ch 1..4 relay, ch 0 = mode (on: 0 AUTO, 1 MANUAL)

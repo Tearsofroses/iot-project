@@ -1,0 +1,95 @@
+# Compiles both firmware projects with PlatformIO on every change under firmware/.
+# This only proves the code builds (the board itself is never tested here).
+# platform espressif32@6.9.0 is pinned in platformio.ini: it is the version that builds
+# TensorFlowLite_ESP32@1.0.0 (see the comment at the top of firmware/sensor_node/platformio.ini).
+name: Firmware build
+
+on:
+  push:
+    branches: [main]
+    paths: ['firmware/**', '.github/workflows/firmware.yml']
+  pull_request:
+    paths: ['firmware/**', '.github/workflows/firmware.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sensor:
+    name: sensor node (${{ matrix.env }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [yolo_uno, esp32s3, yolo_uno_noTFLM]
+    defaults:
+      run:
+        working-directory: firmware/sensor_node
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache PlatformIO (platforms, toolchains)
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-sensor-${{ hashFiles('firmware/sensor_node/platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-sensor-
+
+      - name: Install PlatformIO
+        run: pip install "platformio>=6.1.15,<7"
+
+      - name: Placeholder secrets (git-ignored in the repo, the example values are enough to compile)
+        run: cp include/secrets.h.example include/secrets.h
+
+      - name: Build
+        run: pio run -e ${{ matrix.env }}
+
+      - name: Firmware size
+        run: pio run -e ${{ matrix.env }} -t size | tail -n 8
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sensor-${{ matrix.env }}-firmware
+          path: firmware/sensor_node/.pio/build/${{ matrix.env }}/firmware.bin
+          if-no-files-found: error
+
+  relay:
+    name: relay node (yd_esp32_c3)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: firmware/relay_node
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Cache PlatformIO (platforms, toolchains)
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-relay-${{ hashFiles('firmware/relay_node/platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-relay-
+
+      - name: Install PlatformIO
+        run: pip install "platformio>=6.1.15,<7"
+
+      - name: Placeholder secrets
+        run: cp include/secrets.h.example include/secrets.h
+
+      - name: Build
+        run: pio run
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relay-firmware
+          path: firmware/relay_node/.pio/build/yd_esp32_c3/firmware.bin
+          if-no-files-found: error

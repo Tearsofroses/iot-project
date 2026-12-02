@@ -43,7 +43,7 @@ bool espnow_begin() {
   peer.channel = 0;  // current channel
   peer.encrypt = false;
   if (!esp_now_is_peer_exist(BROADCAST)) esp_now_add_peer(&peer);
-  Serial.printf("ESP-NOW ready on channel %d, MAC %s\n", WiFi.channel(), WiFi.macAddress().c_str());
+  Serial.printf("ESP-NOW ready on channel %d, MAC %s\n", (int)WiFi.channel(), WiFi.macAddress().c_str());
   return true;
 }
 

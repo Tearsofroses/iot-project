@@ -3,14 +3,20 @@
 #include <ArduinoJson.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include "app_state.h"
 #include "config.h"
 #include "ota.h"
+#include "provision.h"
 
 static WiFiClient s_wifi;
 static PubSubClient s_mqtt(s_wifi);
-static const String T_BASE = String("gh/") + NODE_ID;
+static String T_BASE;  // "gh/<node id>", set in net_task once the node id is known
 static String s_fw_state;
+static NetCfg s_cfg;   // static: PubSubClient keeps the gateway host pointer
+static volatile bool s_ap = false;
+
+bool net_ap_mode() { return s_ap; }
 
 static void publish(const String &topic, JsonDocument &doc, bool retain = false) {
   char buf[768];
@@ -103,21 +109,59 @@ static void on_message(char *topic, uint8_t *payload, unsigned int len) {
   }
 }
 
-static void wifi_connect() {
-  WiFi.mode(WIFI_STA);
-  WiFi.setHostname(NODE_ID);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  Serial.printf("Wi-Fi: connecting to %s", WIFI_SSID);
-  for (int i = 0; i < 30 && WiFi.status() != WL_CONNECTED; i++) {
+// Station attempt; returns true when connected. An empty SSID (forgotten) skips it.
+static bool sta_connect(uint32_t timeout_ms) {
+  if (s_cfg.ssid.isEmpty()) return false;
+  WiFi.begin(s_cfg.ssid.c_str(), s_cfg.pass.c_str());
+  Serial.printf("Wi-Fi: connecting to %s", s_cfg.ssid.c_str());
+  for (uint32_t t = 0; t < timeout_ms && WiFi.status() != WL_CONNECTED; t += 500) {
     delay(500);
     Serial.print('.');
   }
-  Serial.println(WiFi.status() == WL_CONNECTED ? " ok " + WiFi.localIP().toString() : " failed (offline mode)");
+  bool ok = WiFi.status() == WL_CONNECTED;
+  Serial.println(ok ? " ok " + WiFi.localIP().toString() : " failed");
+  return ok;
+}
+
+// Setup AP on the ESP-NOW fallback channel, so the control loop keeps working while the user
+// types the Wi-Fi in. AP_STA keeps the station interface ESP-NOW sends on.
+static void start_setup_ap() {
+  WiFi.disconnect();
+  WiFi.setAutoReconnect(false);
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP(AP_SSID, AP_PASS, GH_FALLBACK_CHANNEL);
+  s_ap = true;
+  Serial.printf("Setup AP '%s' (password %s): http://%s/config  (hold BOOT %d s to forget the Wi-Fi)\n", AP_SSID,
+                AP_PASS, WiFi.softAPIP().toString().c_str(), BOOT_HOLD_MS / 1000);
+}
+
+static void wifi_connect() {
+  WiFi.mode(WIFI_STA);
+  WiFi.setHostname(node_id());
+  if (!sta_connect(WIFI_STA_TIMEOUT_MS)) start_setup_ap();
+}
+
+// In AP mode with nobody on the AP: retry the station now and then (router came back).
+static void retry_station() {
+  static uint32_t last = 0;
+  if (!s_ap || s_cfg.ssid.isEmpty() || WiFi.softAPgetStationNum() > 0 || millis() - last < STA_RETRY_MS) return;
+  last = millis();
+  if (sta_connect(10000)) {
+    WiFi.softAPdisconnect(true);
+    WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true);
+    s_ap = false;
+    Serial.println("Setup AP closed: back on the Wi-Fi");
+  } else {
+    WiFi.disconnect();
+    WiFi.setAutoReconnect(false);  // no background scanning: it would drop the AP page
+    WiFi.softAP(AP_SSID, AP_PASS, GH_FALLBACK_CHANNEL);  // keep AP and ESP-NOW on the fallback channel
+  }
 }
 
 static bool mqtt_connect() {
   String will = T_BASE + "/status";
-  if (!s_mqtt.connect(NODE_ID, nullptr, nullptr, will.c_str(), 1, true, "offline")) return false;
+  if (!s_mqtt.connect(node_id(), nullptr, nullptr, will.c_str(), 1, true, "offline")) return false;
   s_mqtt.publish(will.c_str(), "online", true);
   s_mqtt.subscribe((T_BASE + "/cmd").c_str(), 1);
   s_mqtt.subscribe((T_BASE + "/attr").c_str(), 1);
@@ -134,9 +178,11 @@ static bool mqtt_connect() {
 }
 
 void net_task(void *) {
+  s_cfg = cfg_load();  // flash (NVS) over the secrets.h defaults
+  T_BASE = String("gh/") + node_id();
   wifi_connect();
-  espnow_begin();  // after Wi-Fi so ESP-NOW uses the AP channel
-  s_mqtt.setServer(GATEWAY_HOST, GATEWAY_MQTT_PORT);
+  espnow_begin();  // after Wi-Fi so ESP-NOW uses the AP channel (or the fallback channel in AP mode)
+  s_mqtt.setServer(s_cfg.gw_host.c_str(), s_cfg.gw_port);
   s_mqtt.setBufferSize(1024);
   s_mqtt.setCallback(on_message);
   uint32_t last_pub = 0, last_try = 0;
@@ -155,6 +201,8 @@ void net_task(void *) {
       }
       if (ota_pending()) ota_run(report_fw);
     }
+    retry_station();
+    ota_confirm_boot(s_mqtt.connected());
     vTaskDelay(pdMS_TO_TICKS(20));
   }
 }

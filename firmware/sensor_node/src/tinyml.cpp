@@ -93,7 +93,7 @@ void tinyml_task(void *) {
       espnow_send_decision(s, want);
       if (++n % 10 == 0)
         Serial.printf("AI fan %.2f mist %.2f light %.2f -> want 0x%02x (%u us, stack free %u B)\n", score[0],
-                      score[1], score[2], want, dt, (unsigned)uxTaskGetStackHighWaterMark(nullptr));
+                      score[1], score[2], want, (unsigned)dt, (unsigned)uxTaskGetStackHighWaterMark(nullptr));
     }
     vTaskDelay(pdMS_TO_TICKS(s.interval_ms));
   }

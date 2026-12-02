@@ -4,9 +4,37 @@
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include <Update.h>
+#include <WiFi.h>
+#include <WiFiClient.h>
 #include <WiFiClientSecure.h>
+#include <esp_ota_ops.h>
 #include <mbedtls/sha256.h>
 #include "config.h"
+
+// Overrides the weak hook of the Arduino core, which would otherwise mark every new OTA image
+// valid at boot. We mark it ourselves in ota_confirm_boot() once the gateway is reachable.
+extern "C" bool verifyRollbackLater() { return true; }
+
+void ota_confirm_boot(bool online) {
+  static bool done = false;
+  static uint32_t last = 0;
+  if (done || millis() - last < 1000) return;  // reads flash: once a second is enough
+  last = millis();
+  const esp_partition_t *run = esp_ota_get_running_partition();
+  esp_ota_img_states_t st;
+  if (esp_ota_get_state_partition(run, &st) != ESP_OK || st != ESP_OTA_IMG_PENDING_VERIFY) {
+    done = true;  // USB-flashed or already confirmed
+    return;
+  }
+  if (online) {
+    esp_ota_mark_app_valid_cancel_rollback();
+    Serial.println("OTA: new image confirmed (gateway reachable)");
+    done = true;
+  } else if (millis() > OTA_VALIDATE_TIMEOUT_MS) {
+    Serial.println("OTA: new image never reached the gateway, rolling back");
+    esp_ota_mark_app_invalid_rollback_and_reboot();
+  }
+}
 
 static String s_title, s_version, s_url, s_checksum, s_algo;
 static size_t s_size = 0;

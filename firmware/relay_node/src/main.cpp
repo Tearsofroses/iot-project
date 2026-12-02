@@ -105,7 +105,7 @@ static void espnow_begin() {
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, BROADCAST, 6);
   esp_now_add_peer(&peer);
-  Serial.printf("ESP-NOW ready on channel %d\n", WiFi.channel());
+  Serial.printf("ESP-NOW ready on channel %d\n", (int)WiFi.channel());
 }
 
 // ---------- MQTT to the gateway ----------

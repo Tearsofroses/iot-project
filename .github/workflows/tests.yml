@@ -1,0 +1,60 @@
+# Offline tests that need no hardware: the gateway unit tests and the firmware host tests
+# (C forward pass vs Keras, ESP-NOW packet layout, relay hysteresis). Same as `make test`.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths: ['gateway/**', 'firmware/**', 'ml/**', '.github/workflows/tests.yml']
+  pull_request:
+    paths: ['gateway/**', 'firmware/**', 'ml/**', '.github/workflows/tests.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gateway:
+    name: gateway (pytest)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: gateway
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: gateway/uv.lock
+
+      - name: Install (Python version follows pyproject, at least 3.10)
+        run: uv sync --extra dev
+
+      - name: pytest
+        run: uv run pytest -q
+
+  firmware-host:
+    name: firmware host tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: C inference vs Keras, packet layout, hysteresis
+        run: make -C firmware/sensor_node/test_host test
+
+  ml-tools:
+    name: ml tools (clean.py, evaluate.py helpers)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: pytest (numpy only, no TensorFlow)
+        run: |
+          pip install "numpy<2" pytest
+          cd ml && python -m pytest tests -q

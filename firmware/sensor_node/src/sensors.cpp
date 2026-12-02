@@ -40,6 +40,7 @@ static void show(const AppState &s) {
   if (s.want & GH_WANT_MIST) c = pixel.Color(0, 0, 60);    // blue: watering
   if (s.want & GH_WANT_FAN) c = pixel.Color(40, 30, 0);    // amber: cooling
   if (s.want & GH_WANT_ALARM) c = pixel.Color(80, 0, 0);   // red: alarm
+  if (net_ap_mode()) c = pixel.Color(60, 0, 60);           // purple: Wi-Fi setup AP is open
   pixel.setPixelColor(0, c);
   pixel.show();
 }

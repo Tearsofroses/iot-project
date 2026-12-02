@@ -6,6 +6,7 @@
 #include <WiFi.h>
 #include "app_state.h"
 #include "config.h"
+#include "provision.h"
 
 static WebServer server(80);
 
@@ -25,7 +26,7 @@ background:#dfe6dc}button.on{background:#2f7d32;color:#fff}.bar{height:6px;backg
 <div class="c"><div class="l">Soil moisture</div><div class="v" id="soil">-</div></div></div>
 <h2 style="font-size:16px">AI (TinyML on this board)</h2><div class="g" id="ai"></div>
 <h2 style="font-size:16px">Relays (via ESP-NOW) <small id="mode"></small></h2><div class="g" id="rel"></div>
-<p class="l" id="link"></p>
+<p class="l" id="link"></p><p class="l"><a href="/config">Wi-Fi settings</a></p>
 <script>
 const R=['Fan','Mist','Grow light','Alarm'],A=['Fan','Mist','Grow light'];
 async function cmd(q){await fetch('/api/'+q,{method:'POST'});setTimeout(load,300)}
@@ -65,8 +66,8 @@ static void handle_state() {
 }
 
 void web_task(void *) {
-  while (WiFi.status() != WL_CONNECTED) vTaskDelay(pdMS_TO_TICKS(500));
-  MDNS.begin(NODE_ID);
+  // Start in STA mode once connected, or in setup-AP mode (the page is then at 192.168.4.1).
+  while (WiFi.status() != WL_CONNECTED && !net_ap_mode()) vTaskDelay(pdMS_TO_TICKS(500));
   server.on("/", [] { server.send_P(200, "text/html", PAGE); });
   server.on("/api/state", HTTP_GET, handle_state);
   server.on("/api/relay", HTTP_POST, [] {
@@ -79,11 +80,19 @@ void web_task(void *) {
     espnow_send_command(0, server.arg("m").toInt() ? 1 : 0);
     server.send(200, "application/json", "{\"ok\":true}");
   });
+  provision_routes(server);  // /config: Wi-Fi, gateway and node id saved in flash
   server.begin();
-  MDNS.addService("http", "tcp", 80);
-  Serial.printf("Web server: http://%s.local  http://%s\n", NODE_ID, WiFi.localIP().toString().c_str());
+  Serial.printf("Web server: http://%s.local  http://%s  (setup AP: http://192.168.4.1/config)\n", node_id(),
+                WiFi.localIP().toString().c_str());
+  bool mdns_on = false;
   for (;;) {
+    if (!mdns_on && WiFi.status() == WL_CONNECTED) {  // also after the station joins later
+      MDNS.begin(node_id());
+      MDNS.addService("http", "tcp", 80);
+      mdns_on = true;
+    }
     server.handleClient();
+    provision_tick();
     vTaskDelay(pdMS_TO_TICKS(5));
   }
 }
