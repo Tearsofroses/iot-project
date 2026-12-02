@@ -15,3 +15,4 @@ ml/data/datasets/
 .DS_Store
 .vscode/
 report/build/
+firmware/sensor_node/test_host/eval_host

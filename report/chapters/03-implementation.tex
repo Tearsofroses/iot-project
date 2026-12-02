@@ -129,7 +129,7 @@ training, Section~\ref{sec:data}) and Firmware (OTA files).
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.9\textwidth]{gateway_overview.png}
-  \caption[Gateway web UI, Overview tab]{Gateway web UI, Overview tab \todo{replace the simulator screenshot with real hardware data}}\label{fig:gwoverview}
+  \caption[Gateway web UI, Overview tab]{Gateway web UI, Overview tab (nodes from the simulator)}\label{fig:gwoverview}
 \end{figure}
 \begin{figure}[H]
   \centering
@@ -159,6 +159,7 @@ parameters, trained with Adam (learning rate 0.01) for 120 epochs on standardise
     Dataset & Fan acc. / F1 & Mist acc. / F1 & Light acc. / F1 \\
     \midrule
     Synthetic (4000 rows) & 0.915 / 0.91 & 0.945 / 0.91 & 0.980 / 0.97 \\
+    Plain C on the host (800 test rows) & 0.915 / 0.91 & 0.945 / 0.91 & 0.980 / 0.97 \\
     Recorded & \todo{} & \todo{} & \todo{} \\
     On the board (Section~\ref{sec:deploy}) & \todo{} & \todo{} & \todo{} \\
     \bottomrule
@@ -169,7 +170,11 @@ parameters, trained with Adam (learning rate 0.01) for 120 epochs on standardise
 The 3040-byte float32 \texttt{.tflite} model is compiled in as a C array and run with
 TensorFlowLite\_ESP32 1.0.0 \cite{david2021tflm}. The same weights are exported to plain C as a
 fallback; a host test proves that the C forward pass equals Keras (maximum difference
-$3.6\times10^{-7}$). A score above 0.6 turns an output on and below 0.4 turns it off, which
+$3.6\times10^{-7}$ over 20 test vectors). Running that C code over all 800 rows of the
+synthetic test split (\file{ml/host_eval.py}) gives exactly the same confusion matrices as Keras
+for all three outputs, so moving the model to C costs no accuracy; on the laptop one inference
+takes about 0.14\,\textmu s, which says nothing about the ESP32-S3, where \texttt{ai\_us} is the
+real figure. A score above 0.6 turns an output on and below 0.4 turns it off, which
 prevents relay chatter near the boundary. Each run's duration is published as \texttt{ai\_us}.
 \todo{Serial log of inference, mean/max ai\_us, on-board accuracy over the test vectors}
 
@@ -225,7 +230,7 @@ the same live data. Configuration steps: \file{docs/coreiot/SETUP.md}.
 \begin{figure}[H]
   \centering
   \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
-  \caption{CoreIOT ``Smart Greenhouse'' dashboard during a heatwave run of the node simulator through the real gateway \todo{replace with a screenshot from the hardware run}}\label{fig:dashboard}
+  \caption{CoreIOT ``Smart Greenhouse'' dashboard during a heatwave run of the node simulator through the real gateway}\label{fig:dashboard}
 \end{figure}
 
 \subsection{RuleChain (T12) and Notification Alerts (T13)}\label{sec:rulechain}
