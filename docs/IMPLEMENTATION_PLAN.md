@@ -17,14 +17,15 @@ semester 261) and the current code (`main` = bdd4669). Status per part lives in
 
 ## Phase 0: make the code build (blocking everything else)
 
-The firmware has never been compiled (the cloud sandbox cannot reach the PlatformIO registry).
+**Done 2026-12-02**: both projects compile (`espressif32@6.9.0`; the Lab's platform 8.0.0 breaks
+TensorFlowLite_ESP32), CI written. Still never run on a board.
 
 | # | Task | Where | Done when |
 |---|---|---|---|
-| 0.1 | Copy `boards/yolo_uno.json` from the course starter repo; `pio run` both projects; fix compile errors | `firmware/*` | both build with no errors |
-| 0.2 | Add a **firmware CI job**: `pio run -e esp32s3` (sensor, generic board) and `pio run` (relay) on GitHub Actions; GitHub runners can reach the registry | `.github/workflows/firmware.yml` | green check on PRs |
-| 0.3 | Add a **test CI job**: `make test` (gateway pytest + host tests) | `.github/workflows/tests.yml` | green check on PRs |
-| 0.4 | Commit `yolo_uno.json` if its licence allows, so CI builds the real board | `firmware/sensor_node/boards/` | CI builds `yolo_uno` env |
+| 0.1 ✅ | Copy `boards/yolo_uno.json` from the course starter repo; `pio run` both projects; fix compile errors | `firmware/*` | both build with no errors |
+| 0.2 ✅ | Add a **firmware CI job**: `pio run -e esp32s3` (sensor, generic board) and `pio run` (relay) on GitHub Actions; GitHub runners can reach the registry | `.github/workflows/firmware.yml` | green check on PRs |
+| 0.3 ✅ | Add a **test CI job**: `make test` (gateway pytest + host tests) | `.github/workflows/tests.yml` | green check on PRs |
+| 0.4 ✅ | Commit `yolo_uno.json` if its licence allows, so CI builds the real board | `firmware/sensor_node/boards/` | CI builds `yolo_uno` env |
 
 ## Phase 1: hardware bring-up fixes (expected from the first lab session)
 
@@ -43,11 +44,12 @@ Ordered by points at risk.
 |---|---|---|---|---|
 | 2.1 | **ESP-NOW measurement support**: relay echoes the last DECISION `seq` in STATE (add `ack_seq` to the packet, bump `GH_PROTO_VERSION`); sensor node computes round-trip time and loss, publishes `espnow_rtt_ms`, `espnow_loss_pct` | `common/espnow_proto.h`, `espnow_link.cpp`, `relay_node/main.cpp`, host test | T06 | Chapter 4 tests 1 and 3 need numbers; today STATE cannot be matched to a DECISION |
 | 2.2 | **On-board TinyML accuracy**: have `ml/train.py` also export the held-out test split with its labels (today `test_vectors.h` holds only 20 inputs with Keras outputs, for the host test), embed it, and add an RPC / web button `selfTest` that runs every vector, reports accuracy per output and mean/max `ai_us` | `tinyml.cpp`, `web_server.cpp`, `net.cpp` | T04 | Proves the model runs correctly on the device; strong evidence for the report table |
-| 2.3 | **Wi-Fi provisioning in AP mode**: if `secrets.h` credentials fail for 20 s, start an AP `gh-sensor-setup` with a form (SSID, password, gateway IP) saved in NVS; same page reachable later at `/config` | `net.cpp`, `web_server.cpp` | T07 | Removes recompiling to change Wi-Fi; matches the Lab 4 pattern; makes the demo portable |
+| 2.3 🔧 | **Wi-Fi provisioning in AP mode** (compiled, not run on a board; BOOT-hold reset added): if `secrets.h` credentials fail for 20 s, start an AP `gh-sensor-setup` with a form (SSID, password, gateway IP) saved in NVS; same page reachable later at `/config` | `net.cpp`, `web_server.cpp` | T07 | Removes recompiling to change Wi-Fi; matches the Lab 4 pattern; makes the demo portable |
 | 2.4 | **ESP-NOW without the router**: test and fix the channel fallback on the sensor node (relay already falls back to channel 1); both must agree when the AP disappears mid-run, not only at boot | `net.cpp`, `espnow_link.cpp` | T06 | Demo step "router off" depends on it |
-| 2.5 | **OTA hardening**: reject downgrade/same version, report `fw_error` text, roll back on boot failure (`esp_ota_mark_app_valid_cancel_rollback()` after Wi-Fi + MQTT work) | `ota.cpp`, `main.cpp` | T14 | 2 points; the wrong-checksum test (Chapter 4 #9) must show FAILED cleanly |
+| 2.5 🔧 | **OTA hardening** (rollback compiled; same/older version was already rejected): reject downgrade/same version, report `fw_error` text, roll back on boot failure (`esp_ota_mark_app_valid_cancel_rollback()` after Wi-Fi + MQTT work) | `ota.cpp`, `main.cpp` | T14 | 2 points; the wrong-checksum test (Chapter 4 #9) must show FAILED cleanly |
 | 2.6 | Gateway: verify against the real `app.coreiot.io` (connect, attributes request, RPC round trip, reconnect after network loss); fix any payload differences | `tb_gateway.py`, `hub.py` | T15 T08 | Only tested against a fake broker so far |
-| 2.7 | Gateway: **latency logger** (`greenhouse-measure`) that records node timestamp vs gateway receive vs CoreIOT ack and RPC round trips into CSV for Chapter 4 | `gateway/src/greenhouse_gw/measure.py` | report | Chapter 4 tests 6 and 7 |
+| 2.7 ✅ | Gateway: **latency logger** (`greenhouse-measure`) that records node timestamp vs gateway receive vs CoreIOT ack and RPC round trips into CSV for Chapter 4 | `gateway/src/greenhouse_gw/measure.py` | report | Chapter 4 tests 6 and 7 |
+| 2.9 | Gateway: **store-and-forward** queue for telemetry while CoreIOT is unreachable (found by `greenhouse-measure`: 82 of 84 samples lost); replay with original timestamps | `tb_gateway.py`, `hub.py` | T15 | History gap on the dashboard after an outage |
 | 2.8 | Gateway: forward CoreIOT alarms back into the local event log (subscribe to the gateway's own attributes or poll the REST API) so N06 shows cloud and local events together | `hub.py`, `events.py` | N06 T13 | Nice demo link between the two dashboards |
 
 ## Phase 3: data and model (T04, T05)
@@ -55,8 +57,8 @@ Ordered by points at risk.
 | # | Task | Where |
 |---|---|---|
 | 3.1 | Record ≥ 15 min per situation with the gateway Data tab (hot → fan, dry soil → mist, dark → light, normal) | `gateway` UI, `ml/data/` |
-| 3.2 | Retrain on recorded + synthetic data, compare metrics with synthetic-only in the report table | `ml/train.py`, `ml/out/metrics.json` |
-| 3.3 | Save training plots (loss, accuracy, confusion matrix) to `ml/out/*.png` for the report | `ml/train.py` |
+| 3.2 | (`ml/evaluate.py`, `ml/clean.py` ready) Retrain on recorded + synthetic data, compare metrics with synthetic-only in the report table | `ml/train.py`, `ml/out/metrics.json` |
+| 3.3 ✅ | Save training plots (loss, accuracy, confusion matrix) to `ml/out/*.png` for the report | `ml/train.py` |
 | 3.4 | Regenerate `test_vectors.h` from the recorded test split so 2.2 measures real-data accuracy | `ml/train.py`, `test_host/` |
 | 3.5 | Ship the retrained model as firmware 1.1.0 through OTA (good story for T14) | `config.h` `FW_VERSION` |
 

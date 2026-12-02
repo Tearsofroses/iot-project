@@ -13,9 +13,19 @@ technology elements and one advanced feature.
   \item OTA images are fetched over plain HTTP on the LAN; the checksum is verified but there is no signature.
   \item The model is trained mostly on synthetic data whose labels come from rules, so it largely reproduces them.
   \item One sensor node and one relay board; node ids are fixed in the gateway configuration.
+  \item The gateway does not buffer telemetry while CoreIOT is unreachable: in the outage test of
+        Chapter~\ref{ch:testing}, 82 of 84 samples were lost and CoreIOT shows a gap.
+  \item A frozen light or soil reading is reported after 300\,s, not 60\,s: those channels are whole
+        percentages that can repeat legitimately, so only temperature and humidity use the 60\,s
+        window (Chapter~\ref{ch:testing}, objective O6).
+  \item The Wi-Fi set-up page of the sensor node has no login, and the password crosses the set-up
+        access point in plain HTTP.
+  \item The firmware builds, but the Wi-Fi set-up page, the BOOT-hold reset and the OTA rollback
+        have only been compiled, not run on a board \todo{update after the lab session}.
 \end{itemize}
 
 \section{Future Work}
-ESP-NOW encryption with PMK/LMK keys; signed OTA images; battery power with deep sleep for the
+a bounded store-and-forward queue in the gateway that replays telemetry with its original
+timestamps after a CoreIOT outage; ESP-NOW encryption with PMK/LMK keys; signed OTA images; battery power with deep sleep for the
 sensor node; more nodes per greenhouse; an LLM assistant on the gateway that explains
 decisions from the event log (\el{N01}); a self-hosted ThingsBoard (\el{N07}).

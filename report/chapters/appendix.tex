@@ -1,4 +1,4 @@
-\chapter{Use of AI Tools and Reused Material}
+\chapter{Use of AI Tools and Reused Material}\label{app:ai}
 
 \section*{Use of AI tools}
 Course rule 6 requires the extent of AI use to be stated. The group used an AI assistant
@@ -18,6 +18,12 @@ Course rule 6 requires the extent of AI use to be stated. The group used an AI a
   Figures~\ref{fig:coreiotdevices}, \ref{fig:gwoverview}, \ref{fig:dashboard},
   \ref{fig:rulechain} and \ref{fig:notification}, and the host-side model check of
   Section~\ref{sec:deploy}.
+  \item \textbf{Added later by the assistant, at the group's request:} the evaluation and
+  data-cleaning scripts (\file{ml/evaluate.py}, \file{ml/clean.py}) with their tests, all figures
+  of Section~\ref{sec:train}, the gateway measurement tool and its simulated runs, the optional
+  Telegram alert channel, the continuous-integration workflows, the firmware build fixes (platform
+  pin, \texttt{platformio.ini}), the Wi-Fi set-up page with the BOOT-hold reset and the OTA
+  rollback.
   \item \textbf{Done by the group:} choosing the topic, the hardware and the technology
   elements; reviewing and correcting the generated code and text; wiring the prototype;
   building and flashing the firmware; recording the real dataset; running every test in
@@ -25,14 +31,39 @@ Course rule 6 requires the extent of AI use to be stated. The group used an AI a
   video.
 \end{itemize}
 
-All results in Chapter~\ref{ch:testing} come from the group's own hardware runs, not from the
-assistant. Each member has reviewed and can explain the part listed for them in the Task
-Assignment Table.
+Results in Chapter~\ref{ch:testing} and Section~\ref{sec:train} that are marked as synthetic data or
+software-in-the-loop were produced by the assistant running scripts on a group member's laptop,
+with a simulated sensor node, a local MQTT broker and a stand-in for CoreIOT; they involve no
+radio link and no ESP32 hardware and are not presented as hardware measurements. Every other
+measurement comes from the group's own hardware runs. Each member has reviewed and can
+explain the part listed for them in the Task Assignment Table.
 
 \section*{Reused material}
 DHT20 and LCD usage and the TinyML task pattern follow the course labs and the Week~11 lecture
 \cite{course}. The CoreIOT connection follows the ThingsBoard Gateway MQTT API documentation
-\cite{tbgateway}. Everything else was written for this project, by the group with the AI assistance described above.
+\cite{tbgateway}. The evaluation methods of Section~\ref{sec:train} (repeated splits, confusion matrices, reliability
+diagram, threshold sweep, decision map), the Wi-Fi set-up page, and the idea of a Telegram alert
+channel were suggested by two semester-251 student reports on the course Drive
+\cite{hk251a,hk251b}. We copied no code or data from them; their evaluation scored one trained model
+on many splits, which we avoid by training a fresh model per split. Everything else was written for
+this project, by the group with the AI assistance described above.
+
+\chapter{Additional TinyML Figures}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ml_threshold_sweep.png}
+  \caption{Precision, recall, F1 and accuracy against the decision threshold; dashed line: 0.5}\label{fig:mlthreshold}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ml_reliability.png}
+  \caption{Reliability diagram of the flashed model (expected calibration error 0.034, 0.017 and 0.011 for fan, mist and light)}\label{fig:mlreliab}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ml_score_distribution.png}
+  \caption{Distribution of the model scores for rows labelled off and on}\label{fig:mlscores}
+\end{figure}
 
 \chapter{Demo Video Script}
 \begin{enumerate}

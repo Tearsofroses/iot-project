@@ -17,7 +17,11 @@ tools/fw_info.py      size + SHA-256 of a firmware image for CoreIOT OTA
 
 \section{Environment Requirements}
 \begin{itemize}
-  \item VS Code with PlatformIO; the course board file \texttt{boards/yolo\_uno.json}.
+  \item VS Code with PlatformIO; the course board file \texttt{boards/yolo\_uno.json} (copied from
+        the lecturer's starter project into \file{firmware/sensor_node/boards/}). The firmware pins
+        the platform \texttt{espressif32@6.9.0}: newer platforms use a compiler that
+        \texttt{TensorFlowLite\_ESP32@1.0.0} does not build with. Use a separate PlatformIO core
+        directory (\texttt{PLATFORMIO\_CORE\_DIR}) if the course labs use a newer platform.
   \item Python $\geq$ 3.10 and \texttt{uv} for the gateway; Python 3.11 for \texttt{ml/} (TensorFlow 2.13).
   \item Mosquitto MQTT broker on the gateway PC.
   \item A CoreIOT account.
@@ -42,6 +46,12 @@ cd ../../gateway && uv sync --extra dev && uv run pytest
 mosquitto -v &
 uv run greenhouse-gw              # web UI on http://localhost:8080
 \end{lstlisting}
+To evaluate or retrain the TinyML model (Python 3.11 virtual environment with
+\file{ml/requirements.txt}): \texttt{python evaluate.py} (about 9\,minutes, figures in
+\file{ml/out/plots/}), \texttt{python clean.py data/rec\_*.csv -o data/clean} for recorded
+rows and \texttt{python -m pytest tests -q} for the checks; \texttt{python train.py} rewrites the
+model headers of the firmware. The workflows \file{.github/workflows/firmware.yml} and
+\file{tests.yml} compile both firmware projects and run the gateway and host tests on every push.
 The full hardware procedure, from wiring to the first end-to-end test, is in
 \file{docs/hardware/WALKTHROUGH.md}. This report is built with \texttt{make -C report}; the
 GitHub Actions workflow \file{.github/workflows/report.yml} builds it on every push.

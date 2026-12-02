@@ -194,7 +194,7 @@ matrix, and writes `greenhouse_model.tflite`, `greenhouse_model.h` (model bytes)
 `model_weights.h` (weights + normalisation) into `firmware/sensor_node/include/`.
 
 Gateway (T09): per node and metric an exponentially weighted mean/variance; |z| > 4 → `spike`
-event. Plus rules: `sensor_stuck` (variance ≈ 0 for 5 min), `fan_ineffective` (fan on for 5 min
+event. Plus rules: `sensor_stuck` (no change at all for 12 samples = 60 s on `temp`/`hum`, 60 samples = 300 s on `light`/`soil`; config `ai.stuck_window_fast` / `ai.stuck_window`), `fan_ineffective` (fan on for 5 min
 but temperature not falling), `node_offline` (LWT or no data for 30 s), `threshold` (T > max_temp,
 soil < min_soil). Each event: SQLite row + CoreIOT telemetry on the gateway device + an anomaly
 score 0–1 for the dashboard.

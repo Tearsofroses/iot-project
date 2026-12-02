@@ -68,6 +68,18 @@ The page is stored in flash and served at \texttt{http://gh-sensor-01.local} (mD
 requests, which the node forwards to the relay board as ESP-NOW COMMAND packets. It therefore
 works with no gateway and no internet.
 
+\paragraph{Wi-Fi set-up page.}
+Changing the router should not need a rebuild. The node stores the Wi-Fi name and password,
+the gateway address and its own node id in flash (\texttt{Preferences}), on top of the defaults
+in \texttt{secrets.h}. If it cannot join the saved Wi-Fi within 20\,s it opens the access point
+\texttt{gh-sensor-setup} (kept in AP+STA mode so ESP-NOW still runs), serves a form at
+\texttt{192.168.4.1/config}, validates the fields, saves them and reboots; every 2 minutes it
+retries the saved network. The same form is reachable at \texttt{/config} when connected.
+Holding the BOOT button for 3\,s forgets the Wi-Fi and reopens the set-up access point. This
+follows the AP/STA fall-back of the two semester-251 reports \cite{hk251a,hk251b}. The form
+has no login and the password crosses the set-up access point in plain HTTP; both are lab-grade
+limitations (Chapter~\ref{ch:conclusion}). \todo{verify on the board and add a screenshot of the form}
+
 \begin{figure}[H]
   \centering
   \IfFileExists{figures/node_web.png}{\includegraphics[width=0.6\textwidth]{node_web.png}}{\fbox{\parbox[c][5cm][c]{0.6\textwidth}{\centering\todo{screenshot of http://gh-sensor-01.local: figures/node\_web.png}}}}
@@ -146,34 +158,139 @@ They are recorded from the gateway's Data tab (choose labels, press Record) or w
 decision boundaries (\file{ml/synth.py}) lets the pipeline run before real data exists.
 \todo{number of recorded rows per class and recording conditions}
 
+Recorded rows are cleaned with \file{ml/clean.py} before training. The script removes, and
+counts per reason, rows with a missing or non-numeric field, values outside the sensor's
+physical range, the first rows of each session (sensor still settling), runs of more than 30
+identical rows (frozen sensor or lost messages) and isolated spikes (Hampel filter: a sample
+further than five scaled median absolute deviations from the median of its 11-sample window).
+A temperature step that lasts, such as holding a hair dryer to the sensor, is kept. Labels are
+never changed; rows whose label contradicts a confident agronomy rule are only counted, because
+either the operator forgot to change the label or the rule is wrong. Four unit tests
+(\file{ml/tests/test\_clean.py}) inject each fault into a clean session and check that exactly
+those rows are removed. The script also warns when a class has fewer than 300 rows and when
+every file holds a single label combination: consecutive samples of one session are almost
+identical, so such data must be evaluated with a chronological split instead of random rows
+(\file{evaluate.py --split-mode chrono}), otherwise the test rows leak into the training set.
+
 \subsection{Model Training and Evaluation}\label{sec:train}
 The network is $4 \rightarrow 16 \rightarrow 8 \rightarrow 3$ (ReLU, ReLU, sigmoid), 243
-parameters, trained with Adam (learning rate 0.01) for 120 epochs on standardised inputs with an
-80/20 split (\file{ml/train.py}).
+parameters (Figure~\ref{fig:mlarch}), trained with Adam (learning rate 0.01) for 120 epochs on
+standardised inputs (\file{ml/train.py}). The training and validation loss both settle near 0.13
+without diverging (Figure~\ref{fig:mltrain}), so the model is not over-fitted.
+
+\paragraph{Protocol.} A single 80/20 split gives one number whose luck is unknown, so
+\file{ml/evaluate.py} repeats the experiment: for each seed from 1 to 100 it draws a new split,
+trains a \emph{fresh} model on the 80\,\% and scores the other 20\,\% (one model takes about
+5\,s on a laptop CPU). Scoring a single already-trained model on many splits would not be
+valid, because that model has seen most of the ``test'' rows during training. Seed~1 is the
+split of \file{train.py}; its model is the one in the firmware, and the confusion matrices and
+decision maps below read the weights from the firmware header \file{model\_weights.h}, so
+they describe the model that is flashed.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{ml_nn_architecture.png}
+  \caption{The on-device network: four sensor values in, three relay scores out}\label{fig:mlarch}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{ml_training_curves.png}
+  \caption{Training and validation curves of the seed-1 run}\label{fig:mltrain}
+\end{figure}
 
 \begin{table}[H]
   \centering\small
-  \caption{Test-set results}\label{tab:ml}
+  \caption{Test-set results on the synthetic data}\label{tab:ml}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Seed 1 (flashed model)} & \multicolumn{2}{c}{Mean $\pm$ std, 100 splits} & Bayes bound \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}
+    Output & Accuracy & F1 & Accuracy & F1 & Accuracy \\
+    \midrule
+    Fan   & 0.914 & 0.910 & $0.908 \pm 0.010$ & $0.893 \pm 0.012$ & 0.923 \\
+    Mist  & 0.944 & 0.911 & $0.943 \pm 0.008$ & $0.911 \pm 0.014$ & 0.958 \\
+    Light & 0.980 & 0.973 & $0.973 \pm 0.005$ & $0.962 \pm 0.007$ & 0.979 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Results still to be measured (accuracy / F1)}\label{tab:ml2}
   \begin{tabular}{@{}lccc@{}}
     \toprule
-    Dataset & Fan acc. / F1 & Mist acc. / F1 & Light acc. / F1 \\
+    Evaluation & Fan & Mist & Light \\
     \midrule
-    Synthetic (4000 rows) & 0.915 / 0.91 & 0.945 / 0.91 & 0.980 / 0.97 \\
-    Plain C on the host (800 test rows) & 0.915 / 0.91 & 0.945 / 0.91 & 0.980 / 0.97 \\
-    Recorded & \todo{} & \todo{} & \todo{} \\
+    Recorded data (Section~\ref{sec:data}) & \todo{} & \todo{} & \todo{} \\
     On the board (Section~\ref{sec:deploy}) & \todo{} & \todo{} & \todo{} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
+\paragraph{Reading the numbers.}
+Across the 100 splits the accuracy varies by about one percentage point
+(Figure~\ref{fig:mlsplits}), so a single split can be off by that much. The synthetic labels are
+random draws from known probabilities (\file{ml/synth.py}), which fixes the best accuracy any
+model can reach: 0.923, 0.958 and 0.979 for fan, mist and light. The network is within 1.5, 1.5
+and 0.1 points of that bound, and its decision regions lie on the generating rule
+(Figure~\ref{fig:mldecision}; mean absolute difference between the two score maps 0.034, 0.047
+and 0.006). In other words, \emph{the network has learned the rule that made the labels}. The
+table therefore proves the training pipeline and the C port work; it does not prove that the
+rule suits a real greenhouse. That is what the recorded data and the on-board test are for, and
+Section~\ref{sec:data} explains how they must be evaluated.
+
+The fan has the lowest accuracy because its rule contains two overlapping conditions (hot, or
+warm and humid). Its errors are mostly false alarms (53 against 16 misses on the 800 rows,
+Figure~\ref{fig:mlconf}), the safer direction for a ventilation fan. The F1 score is flat for
+decision thresholds between about 0.4 and 0.7 (Figure~\ref{fig:mlthreshold} in the appendix),
+and the firmware switches an output on above 0.6 and off below 0.4, inside that plateau.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ml_splits_distribution.png}
+  \caption{Accuracy and F1 over 100 random splits (black line: mean)}\label{fig:mlsplits}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{ml_confusion_matrices.png}
+  \caption{Confusion matrices of the flashed model on the seed-1 test split}\label{fig:mlconf}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{ml_decision_regions.png}
+  \caption{Score of the flashed model over the two inputs that drive each output (others fixed). Solid line: score 0.5; dashed line: the rule that generated the labels; dots: nearby training rows}\label{fig:mldecision}
+\end{figure}
+
+\paragraph{Sensor noise and amount of data.}
+Real sensors are noisier than the training values. Adding Gaussian noise of the DHT20's
+specified accuracy ($\pm0.5\,^{\circ}$C, $\pm3$\,\%RH) and an assumed 3 points on the light and
+soil channels lowers accuracy by less than one point (fan 0.914 to 0.905, mist 0.944 to 0.938,
+light 0.980 to 0.974); doubling that noise costs about three points
+(Figure~\ref{fig:mlnoise}). The light and soil noise level is an assumption, not a measurement.
+The learning curve (Figure~\ref{fig:mllearn}) shows that about 500 independent rows come
+within one point of the plateau and 1000 to 2000 reach it. Consecutive recorded rows are
+strongly correlated, so a recorded set needs more rows than that, taken in several different
+conditions; the gateway stores one row per telemetry message, every 5\,s.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{ml_noise_robustness.png}
+  \caption{Test accuracy when sensor noise is added to the inputs (1 = DHT20 accuracy)}\label{fig:mlnoise}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{ml_learning_curve.png}
+  \caption{Accuracy against the number of training rows (5 trainings per size, mean $\pm$ std)}\label{fig:mllearn}
+\end{figure}
+
 \subsection{Model Deployment (T04)}\label{sec:deploy}
 The 3040-byte float32 \texttt{.tflite} model is compiled in as a C array and run with
 TensorFlowLite\_ESP32 1.0.0 \cite{david2021tflm}. The same weights are exported to plain C as a
 fallback; a host test proves that the C forward pass equals Keras (maximum difference
-$3.6\times10^{-7}$ over 20 test vectors). Running that C code over all 800 rows of the
+$1.8\times10^{-7}$ over 20 test vectors). Running that C code over all 800 rows of the
 synthetic test split (\file{ml/host_eval.py}) gives exactly the same confusion matrices as Keras
 for all three outputs, so moving the model to C costs no accuracy; on the laptop one inference
-takes about 0.14\,\textmu s, which says nothing about the ESP32-S3, where \texttt{ai\_us} is the
+takes about 0.2\,\textmu s, which says nothing about the ESP32-S3, where \texttt{ai\_us} is the
 real figure. A score above 0.6 turns an output on and below 0.4 turns it off, which
 prevents relay chatter near the boundary. Each run's duration is published as \texttt{ai\_us}.
 \todo{Serial log of inference, mean/max ai\_us, on-board accuracy over the test vectors}
@@ -181,7 +298,9 @@ prevents relay chatter near the boundary. Each run's duration is published as \t
 \subsection{AI on the Gateway (T09)}\label{sec:gwai}
 For every node and metric the gateway keeps an exponentially weighted mean and variance
 ($\alpha = 0.05$, 20-sample warm-up) and reports a \texttt{spike} event when $|z| > 4$.
-Rules add \texttt{sensor\_stuck} (no variation for 5\,minutes), \texttt{fan\_ineffective}
+Rules add \texttt{sensor\_stuck} (no change at all for 12 samples, 60\,s, on temperature and
+humidity, whose DHT20 values never repeat exactly while the sensor works; 60 samples, 5\,minutes,
+on the light and soil percentages, which can repeat legitimately), \texttt{fan\_ineffective}
 (fan on for 5\,minutes while temperature does not fall), \texttt{node\_offline} (LWT or 30\,s
 silence) and \texttt{threshold} (limits taken from CoreIOT shared attributes). Every event is
 stored in SQLite with a 10-minute data snapshot and sent to CoreIOT as telemetry of
@@ -303,3 +422,10 @@ as a chart when the event is clicked.
   \includegraphics[width=0.9\textwidth]{gateway_event.png}
   \caption{Gateway Events tab with the data snapshot of a detected event}\label{fig:gwevent}
 \end{figure}
+
+\textbf{Telegram alerts (extra, not claimed for any element).} Events of warning severity or
+higher can also be pushed to a Telegram chat (\file{gateway/src/greenhouse\_gw/notify.py}), and
+the chat answers \texttt{/status} and \texttt{/events}. The channel is off unless a bot token and
+chat id are set in \file{.env}, it is rate-limited, it ignores every chat except the configured
+one, and a failing network never blocks the gateway. The idea comes from \cite{hk251a}. It is
+tested with a fake HTTP layer only; it has not been run against the real Bot API.

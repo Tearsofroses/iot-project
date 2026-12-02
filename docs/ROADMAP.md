@@ -3,53 +3,61 @@
 Read this first when you continue the project. Design: [DESIGN.md](DESIGN.md).
 CoreIOT clicks: [coreiot/SETUP.md](coreiot/SETUP.md). Ordered work list for the code:
 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Lab steps: [hardware/WALKTHROUGH.md](hardware/WALKTHROUGH.md).
+What we took from the semester-251 reports: [LESSONS_FROM_HK251.md](LESSONS_FROM_HK251.md).
 Report: [`report/`](../report/README.md) (LaTeX; `make -C report todo` lists what is missing).
 
-Legend: ✅ done and tested here · 🟡 written, needs the real hardware/cloud · ⬜ not started
+Legend: ✅ done and tested here · 🔧 builds / passes offline checks, **not run on the real hardware or cloud** · 🟡 written, needs the real hardware/cloud · ⬜ not started
 
-## Status (2026-11-08)
+## Status (2026-12-02)
 
 | Part | Element | Status | Notes |
 |---|---|---|---|
-| TinyML data, training, export (`ml/`) | T05 | ✅ | TF 2.13; 4000 synthetic rows → 243 params, 3040 B .tflite; test accuracy fan 0.92 / mist 0.95 / light 0.98 (`ml/out/metrics.json`). Replace with recorded data. |
-| C forward pass = Keras (`firmware/sensor_node/test_host`) | T04 | ✅ | `make -C firmware/sensor_node/test_host` → max diff 3.6e-7 |
-| Sensor node firmware | T04 T06 T07 T14 | 🟡 | Never compiled: the cloud sandbox cannot reach the PlatformIO registry. First build on a PC may need small fixes. |
-| Relay node firmware | T06 T08 | 🟡 | Same. Check relay polarity (`RELAY_ON_LEVEL`) and whether USB CDC flag fits the board. |
-| Gateway (`gateway/`) | T08 T09 T10 T15 N06 | ✅ | 23 unit tests; end-to-end run with the simulator, a local broker and a fake CoreIOT broker (connect, telemetry, RPC round trip, shared attributes, events). Not yet against the real app.coreiot.io. |
+| TinyML data, training, export (`ml/`) | T05 | ✅ | TF 2.13.1; 4000 synthetic rows → 243 params, 3040 B .tflite. 100 splits (fresh model each): accuracy fan 0.908 ± 0.010, mist 0.943 ± 0.008, light 0.973 ± 0.005 (Bayes ceiling 0.923 / 0.958 / 0.979). `ml/evaluate.py` draws the figures, `ml/clean.py` cleans recorded rows, 7 tests. Replace synthetic by recorded data. |
+| C forward pass = Keras (`firmware/sensor_node/test_host`) | T04 | ✅ | max diff 1.8e-7; plain C over 800 rows gives the Keras confusion matrices (`python ml/host_eval.py`) |
+| Sensor node firmware | T04 T06 T07 T14 | 🔧 | **Compiles** (`espressif32@6.9.0`; yolo_uno, esp32s3, no-TFLM envs; flash 63 %, RAM 19 %). Never run on a board. |
+| Wi-Fi set-up AP + `/config` + BOOT-hold reset, OTA rollback | T07 T14 | 🔧 | Compiled only. Check on the board (WALKTHROUGH). |
+| Relay node firmware | T06 T08 | 🔧 | Compiles (flash 38 %). Check relay polarity (`RELAY_ON_LEVEL`) and the USB CDC flag. |
+| Gateway (`gateway/`) | T08 T09 T10 T15 N06 | ✅ | 40 tests; end-to-end with simulator + Mosquitto 2.1.4 + a stand-in for CoreIOT. Not yet against the real app.coreiot.io. |
+| Gateway measurement (`greenhouse-measure`) | report ch. 4 | ✅ (SIL) | Software-in-the-loop numbers in `docs/measurements/`; no radio, no real cloud. Finding: **no buffering while CoreIOT is down** (82 of 84 samples lost). A frozen temp/hum is reported after 60 s (objective O6 met); light/soil after 300 s. |
+| Telegram alerts (`notify.py`) | extra | 🔧 | Off by default; fake-HTTP tests only, not run against the real Bot API. |
+| CI | — | 🔧 | `firmware.yml`, `tests.yml` written, never run on GitHub. |
 | CoreIOT profiles, dashboard | T11 | ⬜ | Follow SETUP.md §2–3 |
 | RuleChain | T12 | ⬜ | SETUP.md §4 |
 | Alarms + notifications | T13 | ⬜ | SETUP.md §5 |
 | OTA | T14 | 🟡 | Code done on node + gateway; needs SETUP.md §6 on hardware |
 | Tasmota I2C sensor (optional) | T01 | ⬜ | `firmware/tasmota/README.md` |
-| Report | — | 🟡 | LaTeX in `report/`, PDF built by CI (artifact + `report-latest` release). Fill `meta.tex`, screenshots, measurements (`make -C report todo`) |
-| Demo video | — | ⬜ | Script at the end of REPORT_DRAFT.md |
+| Report | — | 🟡 | ch. 3 AI section and ch. 4 SIL results filled; hardware rows, screenshots, video links remain (`make -C report todo`) |
+| Demo video | — | ⬜ | Script in report appendix |
 
 ## Next steps, in order
 
 1. **Hardware bring-up (1 session in the lab)**
-   - Copy `boards/yolo_uno.json` (see `firmware/sensor_node/boards/README.md`), create both
-     `include/secrets.h`, `pio run` both projects, fix compile errors if any.
-   - Check pins: light/soil ADC pins on the YoloUNO headers, LCD address (0x21 or 0x27),
-     relay polarity on the C3 board.
-   - Install Mosquitto on the gateway PC (`mosquitto -v`, allow port 1883 in the firewall; on
-     Mosquitto 2.x add `listener 1883` + `allow_anonymous true` to mosquitto.conf).
+   - `pio run` already works for both projects (see `firmware/sensor_node/platformio.ini` for the
+     platform pin; use a separate `PLATFORMIO_CORE_DIR` if the Labs use platform 8.0.0).
+     Flash, then check pins (light/soil ADC, LCD 0x21 or 0x27) and relay polarity.
+   - Try the Wi-Fi set-up page (`gh-sensor-setup`) and the BOOT-hold reset.
+   - Mosquitto is installed on this laptop as a Windows service on localhost only; for the ESP32 add
+     `listener 1883` + `allow_anonymous true` to `mosquitto.conf` and open port 1883 in the firewall.
 2. **Run the gateway with `--no-cloud`**, watch both nodes appear in the web UI, test relay
    control from the gateway UI and from the node's own web page (ESP-NOW path), unplug the
    router to show ESP-NOW + TinyML still run.
 3. **CoreIOT**: SETUP.md §1–5. Screenshot everything.
-4. **Real data**: record ≥ 15 min per situation with the Data tab (fan needed: hair dryer /
-   warm room; mist needed: dry soil; grow light: cover the sensor), retrain
-   (`python ml/train.py`), flash, compare metrics with the synthetic model in the report.
+4. **Real data**: the Data tab stores one row per telemetry message (every 5 s), so 15 min is only ~180 rows;
+   record ≥ 30 min per situation (hair dryer / warm room for the fan, dry soil for the mist, cover the
+   sensor for the light), then `python ml/clean.py`, `python ml/evaluate.py --split-mode chrono`,
+   `python ml/train.py`, flash, and fill report Table 3.4.
 5. **OTA**: SETUP.md §6 with version 1.1.0 (e.g. the model retrained in step 4 — nice story).
-6. **Measurements** for chapter 4: see the test table in REPORT_DRAFT.md §4.
-7. Optional extras if time remains: T01 Tasmota DHT20 (+0.5), Tasmota adapter for the relay
-   board, N01 LLM assistant on the gateway (ask "why did the fan turn on?" over the event log).
+6. **Measurements** for chapter 4: tests 1–4, 8, 9 and the hardware parts of 5–7, 10, 11.
+7. ~~Decide O6~~ done 2026-12-03: temp/hum are reported stuck after 12 samples (60 s, `ai.stuck_window_fast`); light/soil keep 60 samples (300 s). Re-check on the board that a healthy DHT20 never triggers it (it needs 12 identical readings in a row).
+8. Optional extras if time remains: store-and-forward queue in the gateway, T01 Tasmota DHT20 (+0.5),
+   N01 LLM assistant on the gateway.
 
 ## Known limitations / decisions to revisit
 
 - ESP-NOW uses broadcast + group id, no encryption. Fine for a lab, mention it in 5.2.
 - OTA via external URL over plain HTTP on the LAN; checksum is verified but there is no
   signature. HTTPS works with `setInsecure()` only.
-- The gateway assumes the node ids `gh-sensor-01` / `gh-relay-01` (config.yaml → `nodes`).
-- Synthetic training labels come from rules, so the model mainly reproduces them; real
-  recorded data is what makes T04/T05 convincing.
+- The Wi-Fi `/config` page has no login and the password crosses the setup AP in plain HTTP.
+- The gateway assumes the node ids `gh-sensor-01` / `gh-relay-01` (config.yaml → `nodes`; a node id changed on `/config` must be changed there too).
+- Synthetic training labels come from rules, so the model mainly reproduces them (the Bayes ceiling
+  shows it is at the limit); real recorded data is what makes T04/T05 convincing.

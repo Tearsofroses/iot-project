@@ -1,19 +1,36 @@
 \chapter{System Measurement and Testing}\label{ch:testing}
 
 \section{Test Environment and Scenarios}
-Tests run in the lab with the prototype of Fig.~\ref{fig:hwphoto}, the gateway on a laptop
+Hardware tests run in the lab with the prototype of Fig.~\ref{fig:hwphoto}, the gateway on a laptop
 (Windows~11 Home 22621, Intel Core i7-12700H, 16\,GB RAM, Python~3.12, Mosquitto~2.1.4), a 2.4\,GHz access point \todo{model} and the CoreIOT cloud at
 \texttt{app.coreiot.io}. Timestamps come from the Serial logs of both nodes (\texttt{millis()}
 aligned on a common ESP-NOW frame), the gateway log and CoreIOT's receive time.
 
-Automated checks that need no hardware run in CI and locally with \texttt{make test}: 23 gateway
-unit tests (\texttt{uv run pytest}) and the firmware host tests
+Automated checks that need no hardware run in CI and locally with \texttt{make test}: 40 gateway
+unit tests (\texttt{uv run pytest}), seven checks of the data-cleaning and evaluation scripts
+(\texttt{python -m pytest} in \file{ml/}) and the firmware host tests
 (\texttt{make -C firmware/sensor\_node/test\_host}), which check the C inference against Keras
-and the packet layout and hysteresis.
+and the packet layout and hysteresis. The workflows \file{firmware.yml} and \file{tests.yml}
+compile both firmware projects and run these tests on every push.
+
+\paragraph{Software-in-the-loop (SIL) tests.}
+Several scenarios of Table~\ref{tab:results} were first run without the boards with
+\texttt{greenhouse-measure} (\file{gateway/src/greenhouse\_gw/measure.py}): the real gateway code
+(local bus, CoreIOT link, hub, AI, event store) on one laptop (Windows~11 build 26300,
+Python~3.11.9, Mosquitto~2.1.4 on loopback), two simulated nodes that publish exactly what the
+firmware publishes, and a stand-in for CoreIOT that is a second Mosquitto broker with a client
+that sends RPCs and records what arrives. There is no ESP32, no ESP-NOW radio, no Wi-Fi and no
+real CoreIOT in these runs, and the stand-in adds a sequence number to every message so it can
+be followed. SIL numbers are therefore the \emph{software floor} of the gateway, written
+``SIL'' in the table; the radio, the Wi-Fi hop and the internet add to them, so they must not be
+read as lab or cloud latency. The medians moved by up to a factor of two between two runs on the same
+laptop (0.8 to 1.4\,ms for telemetry, depending on what else the CPU was doing), so they give an order of
+magnitude, not a precise figure. Raw samples, plots and the reproduction steps are in
+\file{docs/measurements/}. These runs were made by the AI assistant (Appendix~\ref{app:ai}).
 
 \section{Measurement Results}
-\begin{longtable}{@{}c p{3.6cm} p{4.2cm} c c@{}}
-  \caption{Test scenarios and results}\label{tab:results}\\
+\begin{longtable}{@{}c p{3.0cm} p{3.3cm} p{1.6cm} p{4.9cm}@{}}
+  \caption{Test scenarios and results (SIL = software-in-the-loop, see above)}\label{tab:results}\\
   \toprule
   \# & Scenario & Measurement & Target & Result \\
   \midrule
@@ -26,15 +43,62 @@ and the packet layout and hysteresis.
   2 & Router switched off & relays keep following the AI for 10\,min & yes & \todo{} \\
   3 & ESP-NOW reliability & STATE acks / DECISIONs over 1000 packets at 1\,m, 5\,m, through a wall & > 98\,\% & \todo{} \\
   4 & TinyML speed & \texttt{ai\_us} mean / max over 100 runs; stack high-water mark & < 5\,ms & \todo{} \\
-  5 & TinyML accuracy & test set: synthetic / recorded / on board & $\geq$ 90\,\% & 0.92 / 0.95 / 0.98 (synthetic) \\
-  6 & Cloud latency & telemetry ts vs CoreIOT receive time & < 3\,s & \todo{} \\
-  7 & Dashboard RPC & switch click $\rightarrow$ relay click & < 2\,s & \todo{} \\
+  5 & TinyML accuracy & test set: synthetic / recorded / on board & $\geq$ 90\,\% & synthetic, mean of 100 splits (fan / mist / light): 0.908 / 0.943 / 0.973 (Table~\ref{tab:ml}); \todo{recorded, on board} \\
+  6 & Cloud latency & telemetry ts vs CoreIOT receive time & < 3\,s & SIL, $N=300$ per node: median 0.8\,ms, max 1.9\,ms, 300/300 delivered; \todo{real CoreIOT} \\
+  7 & Dashboard RPC & switch click $\rightarrow$ relay click & < 2\,s & SIL, $N=60$ \texttt{setRelay}: median 1.4\,ms, max 2.5\,ms, 60/60 answered; \todo{real dashboard and relay} \\
   8 & Alarm & threshold crossed $\rightarrow$ e-mail & < 30\,s & \todo{} \\
   9 & OTA & assign $\rightarrow$ UPDATED; wrong checksum $\rightarrow$ FAILED & < 2\,min & \todo{} \\
-  10 & Gateway AI & unplug the sensor node; freeze a value & event < 60\,s & unit tests pass; \todo{hardware} \\
-  11 & Gateway restart & child devices reconnect on CoreIOT & yes & \todo{} \\
+  10 & Gateway AI & unplug the sensor node; freeze a value & event < 60\,s & SIL, $N=5$ each: silent node reported after 30.6\,s (rule: 30\,s); frozen temperature or humidity reported on the 12th identical sample, 60\,s at 5\,s per sample; frozen light or soil on the 60th, 300\,s; threshold event 9\,ms median ($N=30$); \todo{hardware} \\
+  11 & Gateway restart & child devices reconnect on CoreIOT & yes & SIL, $N=10$: both children re-announced 19\,ms median (max 28\,ms) after the process starts, first telemetry after 0.2\,s; \todo{real CoreIOT} \\
+  12 & CoreIOT unreachable & broker down 2--20\,s, then back & reconnect, no loss & SIL, 5 outages: gateway reconnected 0.03--1.10\,s after the broker returned, but 82 of 84 telemetry samples sent during the outages were lost (no buffering) \\
   \bottomrule
 \end{longtable}
 
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{sil_telemetry_latency.png}
+  \caption{SIL: telemetry from a simulated node to the stand-in cloud (300 messages per node)}\label{fig:siltelemetry}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{sil_rpc_roundtrip.png}
+  \caption{SIL: RPC round trip, cloud request to cloud reply, split by leg}\label{fig:silrpc}
+\end{figure}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{sil_recovery.png}
+  \caption{SIL: gateway restart and cloud outage; after an outage the reconnect time depends on where the back-off timer is}\label{fig:silrecovery}
+\end{figure}
+
 \section{Evaluation}
-\todo{compare each result with O1--O6 from Section 1.3; explain any miss and its cause}
+\paragraph{Objectives met in SIL or on synthetic data.}
+\textbf{O2}, accuracy part: the model scores 0.908, 0.943 and 0.973 (fan, mist, light), above the
+90\,\% target, but the fan figure is within one standard deviation of it, and
+Section~\ref{sec:train} shows that on synthetic data the score measures how well the network
+copies the labelling rule, so the objective is open until the recorded-data and on-board rows
+of Table~\ref{tab:ml2} are filled. \textbf{O3} and \textbf{O4}: the gateway itself adds about
+1\,ms to a telemetry message and 1.4\,ms to an RPC round trip, and 9\,ms to turn a threshold
+crossing into an event on the cloud link (medians of the last run), so nearly all of the 3\,s, 2\,s and 30\,s budgets are
+left to Wi-Fi, the internet and CoreIOT; these must still be measured with the real cloud.
+
+\paragraph{O6 (frozen sensor): missed at first, then fixed.}
+A silent node is reported after 30.6\,s, within the 60\,s target. The first version reported a
+frozen value only after 60 identical samples, which is 300\,s at the 5\,s publishing period, five
+times the target. The group chose to shorten the window for temperature and humidity only: the
+DHT20 values are published with two decimals and never repeat exactly while the sensor works,
+so 12 identical samples (60\,s) mean a frozen sensor, and the measurement now shows the event on
+exactly the 12th sample. The light and soil channels are whole percentages that can legitimately
+repeat for minutes, so they keep the 60-sample window (300\,s); O6 is therefore met for
+temperature and humidity and not for light and soil. The 60\,s figure follows from the sample
+count and the firmware's 5\,s period, and that a healthy DHT20 never triggers the rule is to be
+confirmed on the board. \todo{lab check: no false \texttt{sensor\_stuck} on temperature or humidity during a long run}
+
+\paragraph{Limitation found by the tests: no store-and-forward.}
+When the CoreIOT broker is unreachable the gateway reconnects by itself, but telemetry produced
+meanwhile is dropped (82 of 84 samples in the five outages). The control loop between the two
+nodes does not pass through the gateway and is unaffected, but the CoreIOT history has a gap. A bounded queue that replays the samples with their original
+timestamps after reconnecting is listed as future work (Chapter~\ref{ch:conclusion}).
+
+\paragraph{Still to measure.} Tests 1--4, 8 and 9, the hardware part of 5--7, 10 and 11, and
+the hardware photos need the boards and the real CoreIOT account.
+\todo{compare each hardware result with O1--O6 and explain any miss and its cause}

@@ -46,13 +46,16 @@ tools/fw_info.py      size + SHA-256 of a firmware image for CoreIOT OTA
 ```bash
 cd gateway
 uv sync --extra dev
-uv run pytest                       # 23 tests
+uv run pytest                       # 40 tests
 cp config.example.yaml config.yaml  # node names, ports, thresholds
 cp .env.example .env                # paste the CoreIOT gateway token (docs/coreiot/SETUP.md §1)
 mosquitto -v &                      # local broker
 uv run greenhouse-gw                # web UI on http://localhost:8080  (--no-cloud to skip CoreIOT)
 uv run greenhouse-sim --scenario heatwave   # simulated nodes, until the boards are ready
+uv run --with matplotlib greenhouse-measure --out ../docs/measurements   # software-in-the-loop latency (needs Mosquitto, ~4 min)
 ```
+
+Optional Telegram alerts: set `telegram.enabled: true` in `config.yaml` and `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` in `.env`.
 
 ### 2. Firmware
 
@@ -80,6 +83,17 @@ python train.py                  # writes firmware/sensor_node/include/greenhous
 ```
 
 Record real data from the gateway UI (Data & TinyML tab) or `python collect.py --fan 1 --mist 0 --light 0 -o data/hot.csv`.
+
+```bash
+python clean.py data/rec_*.csv -o data/clean --report out/clean_report.json --plot out/plots/dataset_overview.png
+python evaluate.py --data 'data/clean/*.csv' --split-mode chrono   # recorded sessions: hold out the last 20 % of each file
+python evaluate.py                                                  # synthetic: 100 random splits, a fresh model each (~9 min)
+python -m pytest tests -q                                           # clean.py checks
+```
+
+`evaluate.py` writes the report figures to `ml/out/plots/` and every number to `ml/out/eval_summary.json`
+(mean +- std over the splits, confusion matrices of the flashed model, Bayes bound of the synthetic labels,
+sensor-noise test, learning curve). Copy the figures you use to `report/figures/`.
 
 ### 4. CoreIOT
 
