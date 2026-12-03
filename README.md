@@ -78,11 +78,11 @@ is at `http://gh-sensor-01.local`.
 ```bash
 cd ml
 python3.11 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-python synth.py                  # bootstrap dataset (replace with recorded data)
+python synth.py                  # the training set (the project uses synthetic data only)
 python train.py                  # writes firmware/sensor_node/include/greenhouse_model.h + model_weights.h
 ```
 
-Record real data from the gateway UI (Data & TinyML tab) or `python collect.py --fan 1 --mist 0 --light 0 -o data/hot.csv`.
+Optional, not used for the deployed model: record rows from the gateway UI (Data & TinyML tab) or `python collect.py --fan 1 --mist 0 --light 0 -o data/hot.csv`.
 
 ```bash
 python clean.py data/rec_*.csv -o data/clean --report out/clean_report.json --plot out/plots/dataset_overview.png

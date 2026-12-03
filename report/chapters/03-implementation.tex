@@ -153,12 +153,16 @@ training, Section~\ref{sec:data}) and Firmware (OTA files).
 
 \subsection{Data Collection and Preparation}\label{sec:data}
 Rows have the columns \texttt{temp, hum, light, soil} and three labels \texttt{fan, mist, light\_on}.
-They are recorded from the gateway's Data tab (choose labels, press Record) or with
-\file{ml/collect.py}. A bootstrap set of 4000 rows from agronomy rules with noise near the
-decision boundaries (\file{ml/synth.py}) lets the pipeline run before real data exists.
-\todo{number of recorded rows per class and recording conditions}
+The deployed model is trained on 4000 synthetic rows generated from agronomy rules with noise
+near the decision boundaries (\file{ml/synth.py}); \textbf{no real greenhouse data was
+recorded}. The labels are therefore the rules themselves, and Section~\ref{sec:train} states what
+that does and does not show. Tools for recording real rows are part of the project (\el{T05}):
+the gateway's Data tab (choose labels, press Record) and \file{ml/collect.py} write the same
+columns as \file{synth.py}, so \file{train.py} could mix them. The group did not collect a real
+dataset or retrain on one.
 
-Recorded rows are cleaned with \file{ml/clean.py} before training. The script removes, and
+The cleaning script \file{ml/clean.py} is meant for recorded rows; it has been tested only on
+injected faults, not on real recordings. It removes, and
 counts per reason, rows with a missing or non-numeric field, values outside the sensor's
 physical range, the first rows of each session (sensor still settling), runs of more than 30
 identical rows (frozen sensor or lost messages) and isolated spikes (Hampel filter: a sample
@@ -221,7 +225,6 @@ they describe the model that is flashed.
     \toprule
     Evaluation & Fan & Mist & Light \\
     \midrule
-    Recorded data (Section~\ref{sec:data}) & \todo{} & \todo{} & \todo{} \\
     On the board (Section~\ref{sec:deploy}) & \todo{} & \todo{} & \todo{} \\
     \bottomrule
   \end{tabular}
@@ -236,8 +239,8 @@ and 0.1 points of that bound, and its decision regions lie on the generating rul
 (Figure~\ref{fig:mldecision}; mean absolute difference between the two score maps 0.034, 0.047
 and 0.006). In other words, \emph{the network has learned the rule that made the labels}. The
 table therefore proves the training pipeline and the C port work; it does not prove that the
-rule suits a real greenhouse. That is what the recorded data and the on-board test are for, and
-Section~\ref{sec:data} explains how they must be evaluated.
+rule suits a real greenhouse. Only the on-board test (Table~\ref{tab:ml2}) shows how the model
+behaves on real sensor values, and no real dataset was recorded (Section~\ref{sec:data}).
 
 The fan has the lowest accuracy because its rule contains two overlapping conditions (hot, or
 warm and humid). Its errors are mostly false alarms (53 against 16 misses on the 800 rows,
@@ -268,9 +271,10 @@ soil channels lowers accuracy by less than one point (fan 0.914 to 0.905, mist 0
 light 0.980 to 0.974); doubling that noise costs about three points
 (Figure~\ref{fig:mlnoise}). The light and soil noise level is an assumption, not a measurement.
 The learning curve (Figure~\ref{fig:mllearn}) shows that about 500 independent rows come
-within one point of the plateau and 1000 to 2000 reach it. Consecutive recorded rows are
-strongly correlated, so a recorded set needs more rows than that, taken in several different
-conditions; the gateway stores one row per telemetry message, every 5\,s.
+within one point of the plateau and 1000 to 2000 reach it. These rows are independent
+synthetic samples; rows recorded in a real session would be strongly correlated and would need
+more rows than that, taken in several different conditions (the gateway stores one row per
+telemetry message, every 5\,s).
 
 \begin{figure}[H]
   \centering

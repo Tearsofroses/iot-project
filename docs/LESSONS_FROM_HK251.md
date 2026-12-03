@@ -30,10 +30,10 @@ cites them as the source of ideas (`report/chapters/appendix.tex`, refs `hk251a`
 - The synthetic labels come from the rule in `ml/synth.py`. The network reaches 0.908 / 0.943 /
   0.973 accuracy (fan / mist / light, mean of 100 splits) against a ceiling of 0.923 / 0.958 /
   0.979, so these numbers show that the network learned the rule, **not** that it suits a real
-  greenhouse. Only recorded data and the on-board test can show that.
-- Recorded sessions have one label combination each, and consecutive rows are nearly identical.
-  Evaluate them with `python evaluate.py --split-mode chrono`.
-- The Data tab stores one row per telemetry message, every 5 s: 15 minutes of one situation
+  greenhouse. No real data will be recorded (decision 2026-12-03), so only the on-board test can show that.
+- If real data is ever recorded (not planned): each session has one label combination and
+  consecutive rows are nearly identical, so evaluate with `python evaluate.py --split-mode chrono`.
+- Likewise the Data tab stores one row per telemetry message, every 5 s: 15 minutes of one situation
   is about 180 rows. The learning curve says ~500+ independent rows are needed. Record 30 minutes
   per situation, or lower `PUBLISH_MS` while recording.
 
@@ -42,8 +42,8 @@ cites them as the source of ideas (`report/chapters/appendix.tex`, refs `hk251a`
 1. Flash both boards and run the checks in `docs/hardware/WALKTHROUGH.md`; check pins, LCD address,
    relay polarity, USB-CDC flag (compiled is not tested).
 2. Try the Wi-Fi setup page and the BOOT-hold reset on the board.
-3. Record real data, `clean.py`, `evaluate.py --split-mode chrono`, retrain, flash, fill the
-   "Recorded" and "On the board" rows of report Table 3.4. The on-board self-test (plan item 2.2)
+3. Calibrate the light and soil sensors (`config.h`), check the model scores in a few clear situations and
+   fill the "On the board" row of report Table 3.4. No real dataset is recorded (decision 2026-12-03). The on-board self-test (plan item 2.2)
    is not implemented yet.
 4. Chapter 4 tests 1, 2, 3, 4, 8, 9, 11 (ESP-NOW latency and loss, router off, `ai_us`, alarm
    e-mail, OTA, gateway restart) need the boards and the real CoreIOT.

@@ -54,13 +54,16 @@ Ordered by points at risk.
 
 ## Phase 3: data and model (T04, T05)
 
+**Decision 2026-12-03: no real-data recording and no retraining.** 3.1, 3.2, 3.4 and 3.5 are skipped; the
+model stays trained on synthetic data and the report says so. Item 1.2 (sensor calibration) is still needed.
+
 | # | Task | Where |
 |---|---|---|
-| 3.1 | Record ≥ 15 min per situation with the gateway Data tab (hot → fan, dry soil → mist, dark → light, normal) | `gateway` UI, `ml/data/` |
-| 3.2 | (`ml/evaluate.py`, `ml/clean.py` ready) Retrain on recorded + synthetic data, compare metrics with synthetic-only in the report table | `ml/train.py`, `ml/out/metrics.json` |
+| 3.1 ⏭ | Record ≥ 15 min per situation with the gateway Data tab (hot → fan, dry soil → mist, dark → light, normal) | `gateway` UI, `ml/data/` |
+| 3.2 ⏭ | (`ml/evaluate.py`, `ml/clean.py` ready) Retrain on recorded + synthetic data, compare metrics with synthetic-only in the report table | `ml/train.py`, `ml/out/metrics.json` |
 | 3.3 ✅ | Save training plots (loss, accuracy, confusion matrix) to `ml/out/*.png` for the report | `ml/train.py` |
-| 3.4 | Regenerate `test_vectors.h` from the recorded test split so 2.2 measures real-data accuracy | `ml/train.py`, `test_host/` |
-| 3.5 | Ship the retrained model as firmware 1.1.0 through OTA (good story for T14) | `config.h` `FW_VERSION` |
+| 3.4 ⏭ | Regenerate `test_vectors.h` from the recorded test split so 2.2 measures real-data accuracy | `ml/train.py`, `test_host/` |
+| 3.5 ⏭ | Ship the retrained model as firmware 1.1.0 through OTA (OTA only needs a build with a higher `FW_VERSION`) | `config.h` `FW_VERSION` |
 
 ## Phase 4: CoreIOT configuration (no code, but evidence)
 
@@ -82,7 +85,7 @@ JSON into `docs/coreiot/export/` so they are versioned and reviewable.
 
 | Member | Items |
 |---|---|
-| 1 (sensor node, TinyML) | 0.1 sensor, 1.1–1.4, 2.2, 2.3, 3.1–3.5 |
+| 1 (sensor node, TinyML) | 0.1 sensor, 1.1–1.4, 2.2, 2.3 (Phase 3 skipped) |
 | 2 (relay, ESP-NOW, OTA) | 0.1 relay, 0.2, 2.1, 2.4, 2.5, Phase 5 relay OTA |
 | 3 (gateway, CoreIOT) | 0.3, 2.6–2.8, Phase 4 |
 

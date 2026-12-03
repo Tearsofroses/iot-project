@@ -12,7 +12,7 @@ Legend: ✅ done and tested here · 🔧 builds / passes offline checks, **not r
 
 | Part | Element | Status | Notes |
 |---|---|---|---|
-| TinyML data, training, export (`ml/`) | T05 | ✅ | TF 2.13.1; 4000 synthetic rows → 243 params, 3040 B .tflite. 100 splits (fresh model each): accuracy fan 0.908 ± 0.010, mist 0.943 ± 0.008, light 0.973 ± 0.005 (Bayes ceiling 0.923 / 0.958 / 0.979). `ml/evaluate.py` draws the figures, `ml/clean.py` cleans recorded rows, 7 tests. Replace synthetic by recorded data. |
+| TinyML data, training, export (`ml/`) | T05 | ✅ | TF 2.13.1; 4000 synthetic rows → 243 params, 3040 B .tflite. 100 splits (fresh model each): accuracy fan 0.908 ± 0.010, mist 0.943 ± 0.008, light 0.973 ± 0.005 (Bayes ceiling 0.923 / 0.958 / 0.979). `ml/evaluate.py` draws the figures, `ml/clean.py` cleans recorded rows, 7 tests. Trained on synthetic data only (decision 2026-12-03); the recording tools exist but the model does not use them. |
 | C forward pass = Keras (`firmware/sensor_node/test_host`) | T04 | ✅ | max diff 1.8e-7; plain C over 800 rows gives the Keras confusion matrices (`python ml/host_eval.py`) |
 | Sensor node firmware | T04 T06 T07 T14 | 🔧 | **Compiles** (`espressif32@6.9.0`; yolo_uno, esp32s3, no-TFLM envs; flash 63 %, RAM 19 %). Never run on a board. |
 | Wi-Fi set-up AP + `/config` + BOOT-hold reset, OTA rollback | T07 T14 | 🔧 | Compiled only. Check on the board (WALKTHROUGH). |
@@ -42,11 +42,11 @@ Legend: ✅ done and tested here · 🔧 builds / passes offline checks, **not r
    control from the gateway UI and from the node's own web page (ESP-NOW path), unplug the
    router to show ESP-NOW + TinyML still run.
 3. **CoreIOT**: SETUP.md §1–5. Screenshot everything.
-4. **Real data**: the Data tab stores one row per telemetry message (every 5 s), so 15 min is only ~180 rows;
-   record ≥ 30 min per situation (hair dryer / warm room for the fan, dry soil for the mist, cover the
-   sensor for the light), then `python ml/clean.py`, `python ml/evaluate.py --split-mode chrono`,
-   `python ml/train.py`, flash, and fill report Table 3.4.
-5. **OTA**: SETUP.md §6 with version 1.1.0 (e.g. the model retrained in step 4 — nice story).
+4. ~~Real data~~ **skipped by decision (2026-12-03)**: the model stays trained on synthetic data and the
+   report says so. Still do what matters on the board: calibrate `SOIL_RAW_DRY/WET` and `LIGHT_INVERT` in
+   `config.h`, then check the model scores in a few clear situations (hair dryer, covered light sensor, dry
+   soil) and fill the "On the board" row of report Table 3.4.
+5. **OTA**: SETUP.md §6 with version 1.1.0 (any build with a higher `FW_VERSION` will do).
 6. **Measurements** for chapter 4: tests 1–4, 8, 9 and the hardware parts of 5–7, 10, 11.
 7. ~~Decide O6~~ done 2026-12-03: temp/hum are reported stuck after 12 samples (60 s, `ai.stuck_window_fast`); light/soil keep 60 samples (300 s). Re-check on the board that a healthy DHT20 never triggers it (it needs 12 identical readings in a row).
 8. Optional extras if time remains: store-and-forward queue in the gateway, T01 Tasmota DHT20 (+0.5),
@@ -60,4 +60,4 @@ Legend: ✅ done and tested here · 🔧 builds / passes offline checks, **not r
 - The Wi-Fi `/config` page has no login and the password crosses the setup AP in plain HTTP.
 - The gateway assumes the node ids `gh-sensor-01` / `gh-relay-01` (config.yaml → `nodes`; a node id changed on `/config` must be changed there too).
 - Synthetic training labels come from rules, so the model mainly reproduces them (the Bayes ceiling
-  shows it is at the limit); real recorded data is what makes T04/T05 convincing.
+  shows it is at the limit); no real data will be recorded (decision 2026-12-03), so the report states that the model reproduces the rule and relies on the on-board check.

@@ -11,7 +11,7 @@ technology elements and one advanced feature.
 \begin{itemize}
   \item ESP-NOW frames are broadcast without encryption; anyone on the channel with the group id could send commands.
   \item OTA images are fetched over plain HTTP on the LAN; the checksum is verified but there is no signature.
-  \item The model is trained mostly on synthetic data whose labels come from rules, so it largely reproduces them.
+  \item The model is trained only on synthetic data whose labels come from rules, so it largely reproduces them; no real dataset was recorded.
   \item One sensor node and one relay board; node ids are fixed in the gateway configuration.
   \item The gateway does not buffer telemetry while CoreIOT is unreachable: in the outage test of
         Chapter~\ref{ch:testing}, 82 of 84 samples were lost and CoreIOT shows a gap.

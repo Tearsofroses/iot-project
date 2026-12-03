@@ -43,7 +43,7 @@ magnitude, not a precise figure. Raw samples, plots and the reproduction steps a
   2 & Router switched off & relays keep following the AI for 10\,min & yes & \todo{} \\
   3 & ESP-NOW reliability & STATE acks / DECISIONs over 1000 packets at 1\,m, 5\,m, through a wall & > 98\,\% & \todo{} \\
   4 & TinyML speed & \texttt{ai\_us} mean / max over 100 runs; stack high-water mark & < 5\,ms & \todo{} \\
-  5 & TinyML accuracy & test set: synthetic / recorded / on board & $\geq$ 90\,\% & synthetic, mean of 100 splits (fan / mist / light): 0.908 / 0.943 / 0.973 (Table~\ref{tab:ml}); \todo{recorded, on board} \\
+  5 & TinyML accuracy & test set: synthetic / on board & $\geq$ 90\,\% & synthetic, mean of 100 splits (fan / mist / light): 0.908 / 0.943 / 0.973 (Table~\ref{tab:ml}); \todo{on board} \\
   6 & Cloud latency & telemetry ts vs CoreIOT receive time & < 3\,s & SIL, $N=300$ per node: median 0.8\,ms, max 1.9\,ms, 300/300 delivered; \todo{real CoreIOT} \\
   7 & Dashboard RPC & switch click $\rightarrow$ relay click & < 2\,s & SIL, $N=60$ \texttt{setRelay}: median 1.4\,ms, max 2.5\,ms, 60/60 answered; \todo{real dashboard and relay} \\
   8 & Alarm & threshold crossed $\rightarrow$ e-mail & < 30\,s & \todo{} \\
@@ -75,8 +75,8 @@ magnitude, not a precise figure. Raw samples, plots and the reproduction steps a
 \textbf{O2}, accuracy part: the model scores 0.908, 0.943 and 0.973 (fan, mist, light), above the
 90\,\% target, but the fan figure is within one standard deviation of it, and
 Section~\ref{sec:train} shows that on synthetic data the score measures how well the network
-copies the labelling rule, so the objective is open until the recorded-data and on-board rows
-of Table~\ref{tab:ml2} are filled. \textbf{O3} and \textbf{O4}: the gateway itself adds about
+copies the labelling rule, so the objective is open until the on-board row
+of Table~\ref{tab:ml2} is filled. \textbf{O3} and \textbf{O4}: the gateway itself adds about
 1\,ms to a telemetry message and 1.4\,ms to an RPC round trip, and 9\,ms to turn a threshold
 crossing into an event on the cloud link (medians of the last run), so nearly all of the 3\,s, 2\,s and 30\,s budgets are
 left to Wi-Fi, the internet and CoreIOT; these must still be measured with the real cloud.
