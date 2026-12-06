@@ -36,8 +36,21 @@ The pin assignment is defined in \file{firmware/sensor_node/include/config.h} an
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/hardware_photo.jpg}{\includegraphics[width=0.8\textwidth]{hardware_photo.jpg}}{\fbox{\parbox[c][5cm][c]{0.8\textwidth}{\centering\todo{photo of the wired prototype: figures/hardware\_photo.jpg}}}}
-  \caption{Assembled prototype}\label{fig:hwphoto}
+  \includegraphics[width=0.62\textwidth]{hardware_photo.jpg}
+  \caption[Assembled prototype]{Assembled prototype: the LCD (top) shows temperature, humidity,
+  light, soil, the relay states and the mode; the YoloUNO sensor node (left) with the DHT20 and the
+  light sensor, the 4-relay board (centre), the relay node's ESP32 (right) and the fan (bottom)}\label{fig:hwphoto}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tabular}{@{}cc@{}}
+    \includegraphics[height=5.2cm]{hw_sensors.jpg} & \includegraphics[height=5.2cm]{hw_yolouno.jpg} \\
+    \small (a) LCD, light sensor and DHT20 & \small (b) YoloUNO ESP32-S3 wiring \\[4pt]
+    \includegraphics[height=5.2cm]{hw_relay_board.jpg} & \includegraphics[height=5.2cm]{hw_relay_esp32.jpg} \\
+    \small (c) 4-channel relay board & \small (d) relay node ESP32 \\
+  \end{tabular}
+  \caption{Details of the prototype}\label{fig:hwdetails}
 \end{figure}
 
 \section{Device Firmware}
@@ -62,6 +75,16 @@ A fail-safe turns the mist pump off when no decision has arrived for 60\,s in AU
 dead sensor node cannot flood the greenhouse. After every change the node broadcasts a STATE
 packet, which the sensor node uses as an acknowledgement.
 
+\paragraph{Problem found in the lab: Wi-Fi power save.}\label{sec:sleepfix}
+On the first run only 18\,\% of the DECISION broadcasts reached the relay node (68 of about 377,
+with gaps of up to 87\,s), and RPC replies through the gateway took about 7\,s. The cause was
+the ESP32 Wi-Fi modem power-save mode, on by default in station mode: the radio sleeps between
+access-point beacons and misses ESP-NOW frames and MQTT traffic sent while it sleeps. One line
+after \texttt{WiFi.begin()}, \texttt{WiFi.setSleep(false)}, keeps the radio awake. After the fix
+98\,\% of DECISIONs arrived (59 of about 60 in 120\,s, longest gap 2\,s) and RPC replies came back
+in under 1\,s. The cost is a higher idle current, which does not matter for a mains-powered relay
+board.
+
 \subsection{On-device Web Server (T07)}\label{sec:webserver}
 The page is stored in flash and served at \texttt{http://gh-sensor-01.local} (mDNS). It polls
 \texttt{/api/state} (JSON) every 2\,s and sends \texttt{/api/relay} and \texttt{/api/mode}
@@ -78,12 +101,18 @@ retries the saved network. The same form is reachable at \texttt{/config} when c
 Holding the BOOT button for 3\,s forgets the Wi-Fi and reopens the set-up access point. This
 follows the AP/STA fall-back of the two semester-251 reports \cite{hk251a,hk251b}. The form
 has no login and the password crosses the set-up access point in plain HTTP; both are lab-grade
-limitations (Chapter~\ref{ch:conclusion}). \todo{verify on the board and add a screenshot of the form}
+limitations (Chapter~\ref{ch:conclusion}). Figure~\ref{fig:nodeconfig} shows the form on the board.
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/node_web.png}{\includegraphics[width=0.6\textwidth]{node_web.png}}{\fbox{\parbox[c][5cm][c]{0.6\textwidth}{\centering\todo{screenshot of http://gh-sensor-01.local: figures/node\_web.png}}}}
-  \caption{On-device web page of the sensor node}\label{fig:nodeweb}
+  \includegraphics[width=\textwidth]{node_web.png}
+  \caption{On-device web page of the sensor node (lab, 6 December 2026): live readings, TinyML outputs, relay buttons and ESP-NOW link status}\label{fig:nodeweb}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\textwidth]{node_config.png}
+  \caption{Wi-Fi settings form of the sensor node at \texttt{/config} (the password field stays empty and keeps the saved one)}\label{fig:nodeconfig}
 \end{figure}
 
 \section{Device-to-Device Communication (T06)}\label{sec:d2d}
@@ -129,8 +158,8 @@ carries the AI events (Section~\ref{sec:gwai}). Code: \file{gateway/src/greenhou
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/coreiot_devices.png}{\includegraphics[width=0.9\textwidth]{coreiot_devices.png}}{\fbox{\parbox[c][4cm][c]{0.9\textwidth}{\centering\todo{CoreIOT device list showing the two nodes created by gh-gateway: figures/coreiot\_devices.png}}}}
-  \caption{The gateway and its two child devices on CoreIOT, active during a run of the gateway with the node simulator}\label{fig:coreiotdevices}
+  \includegraphics[width=\textwidth]{coreiot_devices.png}
+  \caption{The gateway and its two child devices on CoreIOT, all active with the real nodes}\label{fig:coreiotdevices}
 \end{figure}
 
 \subsection{Web UI (T10)}\label{sec:gwui}
@@ -297,7 +326,37 @@ for all three outputs, so moving the model to C costs no accuracy; on the laptop
 takes about 0.2\,\textmu s, which says nothing about the ESP32-S3, where \texttt{ai\_us} is the
 real figure. A score above 0.6 turns an output on and below 0.4 turns it off, which
 prevents relay chatter near the boundary. Each run's duration is published as \texttt{ai\_us}.
-\todo{Serial log of inference, mean/max ai\_us, on-board accuracy over the test vectors}
+On the YoloUNO the model takes 3040\,B of flash and 864\,B of tensor arena. Over the lab
+session (6 December 2026) the node published 1293 \texttt{ai\_us} values: median 171\,\textmu s,
+mean 176\,\textmu s, maximum 429\,\textmu s, about thirty times below the 5\,ms target, and the
+AI task never had less than 1684\,B of stack free. Listing~\ref{lst:tflmserial} shows the boot
+lines and the last AI lines from the Serial monitor (one AI line every tenth inference, every 20\,s).
+\todo{on-board accuracy over the test vectors}
+
+\begin{lstlisting}[caption={Serial output of the sensor node in the lab (laptop timestamps; the two Preferences errors are the first-boot NVS lookups)},label={lst:tflmserial},basicstyle=\ttfamily\scriptsize]
+12:44:09.468 gh-sensor-01 gh-sensor v1.0.0
+12:44:09.468 [   573][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+12:44:09.468 TFLM ready: model 3040 B, arena used 864 B
+12:44:10.470 Wi-Fi: connecting to <hotspot>.Web server: http://gh-sensor-01.local
+             http://10.99.164.3  (setup AP: http://192.168.4.1/config)
+12:44:10.470 . ok 10.99.164.3
+12:44:10.470 ESP-NOW ready on channel 1, MAC A4:CB:8F:EB:2A:F0
+12:44:13.875 [  5031][E][Preferences.cpp:483] getString(): nvs_get_str len fail: target NOT_FOUND
+12:44:13.875 MQTT connected to gateway
+12:44:29.506 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (165 us, stack free 2340 B)
+12:44:49.352 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (165 us, stack free 1684 B)
+12:45:09.402 AI fan 0.99 mist 0.00 light 0.00 -> want 0x01 (165 us, stack free 1684 B)
+12:45:29.450 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (166 us, stack free 1684 B)
+12:45:49.499 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (165 us, stack free 1684 B)
+[...]
+15:25:58.335 AI fan 0.93 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:26:18.174 AI fan 0.95 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:26:58.256 AI fan 0.90 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:27:18.296 AI fan 0.87 mist 0.00 light 0.00 -> want 0x01 (172 us, stack free 1840 B)
+15:27:38.336 AI fan 0.89 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:27:58.173 AI fan 0.91 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:28:18.212 AI fan 0.91 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+\end{lstlisting}
 
 \subsection{AI on the Gateway (T09)}\label{sec:gwai}
 For every node and metric the gateway keeps an exponentially weighted mean and variance
@@ -352,8 +411,8 @@ the same live data. Configuration steps: \file{docs/coreiot/SETUP.md}.
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
-  \caption{CoreIOT ``Smart Greenhouse'' dashboard during a heatwave run of the node simulator through the real gateway}\label{fig:dashboard}
+  \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
+  \caption{CoreIOT ``Smart Greenhouse'' dashboard with the real nodes (lab, 6 December 2026)}\label{fig:dashboard}
 \end{figure}
 
 \subsection{RuleChain (T12) and Notification Alerts (T13)}\label{sec:rulechain}
@@ -388,18 +447,42 @@ administrators whenever one of these alarms, or a gateway AI alarm, is created.
   \caption{RuleChain ``Greenhouse control'' on CoreIOT}\label{fig:rulechain}
 \end{figure}
 
-In the simulator run the temperature passed 35\,°C: the gateway reported a critical
-\texttt{threshold} event, the rule chain sent \texttt{setRelay \{ch: 1, on: true\}} and the relay
-node turned the fan on, and CoreIOT raised the alarms and notifications of
-Figure~\ref{fig:notification}. When the temperature fell below 32\,°C the chain sent
-\texttt{setMode AUTO} and local control resumed. The first version of the chain re-sent
-\texttt{setRelay} with every telemetry message while the temperature stayed high (19 RPCs in
-90\,s); the \texttt{emergency} flag now suppresses repeats until the chain returns to AUTO.
+\paragraph{Test with the real nodes.} With the room at about 30\,°C, the shared attribute
+\texttt{max\_temp} of \texttt{gh-sensor-01} was lowered from 35 to 25. Within one telemetry
+period the rule chain sent a single \texttt{setRelay \{ch: 1, on: true\}}
+(Figure~\ref{fig:rpcdebug}), the relay node answered \emph{Success} and switched to MANUAL with
+the fan on, and after 10\,s CoreIOT raised the \emph{High temperature} alarm
+(Figure~\ref{fig:alarmlist}), the web notification and the e-mail
+(Figures~\ref{fig:notification} and~\ref{fig:email}). Setting \texttt{max\_temp} back to 35 made
+the chain send \texttt{setMode AUTO}; the alarm cleared at 30.3\,°C. An earlier version of the
+chain re-sent \texttt{setRelay} with every telemetry message while the temperature stayed high
+(19 RPCs in 90\,s in a simulator run); the \texttt{emergency} flag now suppresses repeats until
+the chain returns to AUTO.
+
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.5\textwidth]{coreiot_notification.png}
-  \caption{CoreIOT notifications for the \emph{High temperature} and \emph{Gateway AI event}
-  alarms (simulator run)}\label{fig:notification}
+  \includegraphics[width=0.8\textwidth]{coreiot_rpc_debug.png}\\[4pt]
+  \includegraphics[width=0.32\textwidth]{coreiot_rpc_payload.png}
+  \caption{Debug events of the ``Send RPC to relay'' node during the test: one request, the
+  \emph{Success} reply from the relay node, and the message sent}\label{fig:rpcdebug}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{coreiot_alarms.png}
+  \caption{Active alarms during the test}\label{fig:alarmlist}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.36\textwidth}\centering
+    \includegraphics[width=\textwidth]{coreiot_notification.png}
+    \caption{Web notifications}\label{fig:notification}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.6\textwidth}\centering
+    \includegraphics[width=\textwidth]{coreiot_email.png}
+    \caption{Alarm e-mail from CoreIOT}\label{fig:email}
+  \end{minipage}
 \end{figure}
 
 \subsection{OTA Firmware Update (T14)}\label{sec:ota}
@@ -415,6 +498,13 @@ Figure~\ref{fig:notification}. When the temperature fell below 32\,°C the chain
         slot, checks SHA-256, reboots and reports UPDATED with the new
         \texttt{current\_fw\_version} (or FAILED with \texttt{fw\_error}).
 \end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{coreiot_ota_package.png}
+  \caption{OTA package \texttt{gh-sensor} 1.1.0 on CoreIOT, with an external URL served by the gateway}\label{fig:otapkg}
+\end{figure}
+
 \todo{screenshot of the OTA widget showing UPDATED, and the timing in Table~\ref{tab:results}}
 
 \section{Advanced Features}\label{sec:advanced}

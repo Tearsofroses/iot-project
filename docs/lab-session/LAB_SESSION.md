@@ -27,7 +27,7 @@ This script is the order of work for that session. Follow it top to bottom.
 |---|---|---|---|
 | **A** | Nguyễn Duy Thành (2353101) | Sensor node (YoloUNO), TinyML, on-device web server | T04, T05, T07 |
 | **B** | Châu Kiến Toàn (2353192) | Relay node, ESP-NOW link, OTA, wiring | T06, T14 |
-| **C** | Nguyễn Anh (2353169) | Gateway PC, Mosquitto, CoreIOT dashboard, RuleChain, alarms | T08 to T13, T15, N06 |
+| **C** | Nguyễn Anh Thy (2353169) | Gateway PC, Mosquitto, CoreIOT dashboard, RuleChain, alarms | T08 to T13, T15, N06 |
 
 **Photographer rule:** whoever is *not* typing at that moment takes the photo. Use one shared
 phone album or Drive folder named `lab-evidence`, and name files with the evidence ID as you go
