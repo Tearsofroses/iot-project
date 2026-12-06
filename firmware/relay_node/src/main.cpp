@@ -213,6 +213,9 @@ void setup() {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(NODE_ID);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+  // Modem power save keeps the radio asleep between AP beacons, so ESP-NOW broadcasts and
+  // MQTT RPCs were missed (18 % of DECISIONs delivered, RPC replies ~7 s). Keep it awake.
+  WiFi.setSleep(false);
   for (int i = 0; i < 30 && WiFi.status() != WL_CONNECTED; i++) delay(500);
   Serial.printf("%s v%s, Wi-Fi %s %s\n", NODE_ID, FW_VERSION, WiFi.status() == WL_CONNECTED ? "ok" : "offline",
                 WiFi.localIP().toString().c_str());

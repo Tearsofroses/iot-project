@@ -41,11 +41,11 @@ magnitude, not a precise figure. Raw samples, plots and the reproduction steps a
   \endhead
   1 & ESP-NOW reaction: heat the DHT20 & reading $\rightarrow$ relay click (Serial timestamps) & < 500\,ms & \todo{} \\
   2 & Router switched off & relays keep following the AI for 10\,min & yes & \todo{} \\
-  3 & ESP-NOW reliability & STATE acks / DECISIONs over 1000 packets at 1\,m, 5\,m, through a wall & > 98\,\% & \todo{} \\
+  3 & ESP-NOW reliability & STATE acks / DECISIONs over 1000 packets at 1\,m, 5\,m, through a wall & > 98\,\% & lab, DECISIONs received by the relay: 18\,\% (68 of $\approx$377, gaps up to 87\,s) before the sleep fix, 98\,\% (59 of $\approx$60 in 120\,s, max gap 2\,s) after it (Section~\ref{sec:sleepfix}); \todo{1000-packet runs at 5\,m and through a wall} \\
   4 & TinyML speed & \texttt{ai\_us} mean / max over 100 runs; stack high-water mark & < 5\,ms & on the board, $N=1293$ (MQTT \texttt{ai\_us}): median 171\,\textmu s, mean 176\,\textmu s, min 163, p99 340, max 429\,\textmu s; Serial $N=462$: median 171, one outlier at 988\,\textmu s; stack free $\geq$ 1684\,B; model 3040\,B, arena 864\,B \\
   5 & TinyML accuracy & test set: synthetic / on board & $\geq$ 90\,\% & synthetic, mean of 100 splits (fan / mist / light): 0.908 / 0.943 / 0.973 (Table~\ref{tab:ml}); \todo{on board} \\
   6 & Cloud latency & telemetry ts vs CoreIOT receive time & < 3\,s & SIL, $N=300$ per node: median 0.8\,ms, max 1.9\,ms, 300/300 delivered; \todo{real CoreIOT} \\
-  7 & Dashboard RPC & switch click $\rightarrow$ relay click & < 2\,s & SIL, $N=60$ \texttt{setRelay}: median 1.4\,ms, max 2.5\,ms, 60/60 answered; lab, gateway $\rightarrow$ relay $\rightarrow$ reply under 1\,s in 12/12 runs after the sleep fix made in the lab (about 7\,s before it, 1\,s log resolution) \todo{one line on what the sleep fix changed}; \todo{browser round trip, 5 clicks} \\
+  7 & Dashboard RPC & switch click $\rightarrow$ relay click & < 2\,s & SIL, $N=60$ \texttt{setRelay}: median 1.4\,ms, max 2.5\,ms, 60/60 answered; lab, gateway $\rightarrow$ relay $\rightarrow$ reply under 1\,s in 12/12 runs after the sleep fix (about 7\,s before it, 1\,s log resolution; Section~\ref{sec:sleepfix}); \todo{browser round trip, 5 clicks} \\
   8 & Alarm & threshold crossed $\rightarrow$ e-mail & < 30\,s & \todo{} \\
   9 & OTA & assign $\rightarrow$ UPDATED; wrong checksum $\rightarrow$ FAILED & < 2\,min & \todo{} \\
   10 & Gateway AI & unplug the sensor node; freeze a value & event < 60\,s & SIL, $N=5$ each: silent node reported after 30.6\,s (rule: 30\,s); frozen temperature or humidity reported on the 12th identical sample, 60\,s at 5\,s per sample; frozen light or soil on the 60th, 300\,s; threshold event 9\,ms median ($N=30$); \todo{hardware} \\

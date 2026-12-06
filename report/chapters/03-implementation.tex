@@ -75,6 +75,16 @@ A fail-safe turns the mist pump off when no decision has arrived for 60\,s in AU
 dead sensor node cannot flood the greenhouse. After every change the node broadcasts a STATE
 packet, which the sensor node uses as an acknowledgement.
 
+\paragraph{Problem found in the lab: Wi-Fi power save.}\label{sec:sleepfix}
+On the first run only 18\,\% of the DECISION broadcasts reached the relay node (68 of about 377,
+with gaps of up to 87\,s), and RPC replies through the gateway took about 7\,s. The cause was
+the ESP32 Wi-Fi modem power-save mode, on by default in station mode: the radio sleeps between
+access-point beacons and misses ESP-NOW frames and MQTT traffic sent while it sleeps. One line
+after \texttt{WiFi.begin()}, \texttt{WiFi.setSleep(false)}, keeps the radio awake. After the fix
+98\,\% of DECISIONs arrived (59 of about 60 in 120\,s, longest gap 2\,s) and RPC replies came back
+in under 1\,s. The cost is a higher idle current, which does not matter for a mains-powered relay
+board.
+
 \subsection{On-device Web Server (T07)}\label{sec:webserver}
 The page is stored in flash and served at \texttt{http://gh-sensor-01.local} (mDNS). It polls
 \texttt{/api/state} (JSON) every 2\,s and sends \texttt{/api/relay} and \texttt{/api/mode}
