@@ -427,7 +427,7 @@ two branches on \emph{Post telemetry}:
   \texttt{gh-gateway} with the event, node and message as details.
 \end{itemize}
 Alarm rules in the \texttt{GH Sensor} profile raise \emph{High temperature} (CRITICAL,
-\texttt{temp} above the device's \texttt{max\_temp}, default 35\,°C, for 30\,s; cleared below
+\texttt{temp} above the device's \texttt{max\_temp}, default 35\,°C, for 10\,s; cleared below
 33\,°C), \emph{Dry soil} (MAJOR, \texttt{soil} below \texttt{min\_soil}, default 20\,\%; cleared
 above 25\,\%) and \emph{Sensor node quiet} (WARNING, device inactive for 60\,s). A notification
 rule ``Greenhouse alarms'' sends a web (bell) notification and an e-mail to the tenant
