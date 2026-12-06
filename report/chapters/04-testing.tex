@@ -2,7 +2,7 @@
 
 \section{Test Environment and Scenarios}
 Hardware tests run in the lab with the prototype of Fig.~\ref{fig:hwphoto}, the gateway on a laptop
-(Windows~11 Home 22621, Intel Core i7-12700H, 16\,GB RAM, Python~3.12, Mosquitto~2.1.4), a 2.4\,GHz access point \todo{model} and the CoreIOT cloud at
+(Windows~11 Home 22621, Intel Core i7-12700H, 16\,GB RAM, Python~3.12, Mosquitto~2.1.4), a phone's 2.4\,GHz Wi-Fi hotspot as the access point, and the CoreIOT cloud at
 \texttt{app.coreiot.io}. Timestamps come from the Serial logs of both nodes (\texttt{millis()}
 aligned on a common ESP-NOW frame), the gateway log and CoreIOT's receive time.
 
@@ -39,17 +39,17 @@ magnitude, not a precise figure. Raw samples, plots and the reproduction steps a
   \# & Scenario & Measurement & Target & Result \\
   \midrule
   \endhead
-  1 & ESP-NOW reaction: heat the DHT20 & reading $\rightarrow$ relay click (Serial timestamps) & < 500\,ms & \todo{} \\
-  2 & Router switched off & relays keep following the AI for 10\,min & yes & \todo{} \\
-  3 & ESP-NOW reliability & STATE acks / DECISIONs over 1000 packets at 1\,m, 5\,m, through a wall & > 98\,\% & lab, DECISIONs received by the relay: 18\,\% (68 of $\approx$377, gaps up to 87\,s) before the sleep fix, 98\,\% (59 of $\approx$60 in 120\,s, max gap 2\,s) after it (Section~\ref{sec:sleepfix}); \todo{1000-packet runs at 5\,m and through a wall} \\
+  1 & ESP-NOW reaction: heat the DHT20 & reading $\rightarrow$ relay click (Serial timestamps) & < 500\,ms & not measured: the video (01:37--02:24) shows the fan relay switching on, but the delay was not timed \\
+  2 & Router switched off & relays keep following the AI for 10\,min & yes & lab, video 01:37--02:24: hotspot off, the TinyML decision switched the fan relay on over ESP-NOW (about 45\,s shown); the 10-minute run was not done \\
+  3 & ESP-NOW reliability & STATE acks / DECISIONs over 1000 packets at 1\,m, 5\,m, through a wall & > 98\,\% & lab, DECISIONs received by the relay: 18\,\% (68 of $\approx$377, gaps up to 87\,s) before the sleep fix, 98\,\% (59 of $\approx$60 in 120\,s, max gap 2\,s) after it (Section~\ref{sec:sleepfix}); the 1000-packet runs at 5\,m and through a wall were not done \\
   4 & TinyML speed & \texttt{ai\_us} mean / max over 100 runs; stack high-water mark & < 5\,ms & on the board, $N=1293$ (MQTT \texttt{ai\_us}): median 171\,\textmu s, mean 176\,\textmu s, min 163, p99 340, max 429\,\textmu s; Serial $N=462$: median 171, one outlier at 988\,\textmu s; stack free $\geq$ 1684\,B; model 3040\,B, arena 864\,B \\
-  5 & TinyML accuracy & test set: synthetic / on board & $\geq$ 90\,\% & synthetic, mean of 100 splits (fan / mist / light): 0.908 / 0.943 / 0.973 (Table~\ref{tab:ml}); \todo{on board} \\
-  6 & Cloud latency & telemetry ts vs CoreIOT receive time & < 3\,s & SIL, $N=300$ per node: median 0.8\,ms, max 1.9\,ms, 300/300 delivered; \todo{real CoreIOT} \\
-  7 & Dashboard RPC & switch click $\rightarrow$ relay click & < 2\,s & SIL, $N=60$ \texttt{setRelay}: median 1.4\,ms, max 2.5\,ms, 60/60 answered; lab, gateway $\rightarrow$ relay $\rightarrow$ reply under 1\,s in 12/12 runs after the sleep fix (about 7\,s before it, 1\,s log resolution; Section~\ref{sec:sleepfix}); \todo{browser round trip, 5 clicks} \\
-  8 & Alarm & threshold crossed $\rightarrow$ e-mail & < 30\,s & \todo{} \\
-  9 & OTA & assign $\rightarrow$ UPDATED; wrong checksum $\rightarrow$ FAILED & < 2\,min & \todo{} \\
-  10 & Gateway AI & unplug the sensor node; freeze a value & event < 60\,s & SIL, $N=5$ each: silent node reported after 30.6\,s (rule: 30\,s); frozen temperature or humidity reported on the 12th identical sample, 60\,s at 5\,s per sample; frozen light or soil on the 60th, 300\,s; threshold event 9\,ms median ($N=30$); \todo{hardware} \\
-  11 & Gateway restart & child devices reconnect on CoreIOT & yes & SIL, $N=10$: both children re-announced 19\,ms median (max 28\,ms) after the process starts, first telemetry after 0.2\,s; \todo{real CoreIOT} \\
+  5 & TinyML accuracy & test set: synthetic / on board & $\geq$ 90\,\% & synthetic, mean of 100 splits (fan / mist / light): 0.908 / 0.943 / 0.973 (Table~\ref{tab:ml}); on the board: not measured \\
+  6 & Cloud latency & telemetry ts vs CoreIOT receive time & < 3\,s & SIL, $N=300$ per node: median 0.8\,ms, max 1.9\,ms, 300/300 delivered; real CoreIOT: not measured \\
+  7 & Dashboard RPC & switch click $\rightarrow$ relay click & < 2\,s & SIL, $N=60$ \texttt{setRelay}: median 1.4\,ms, max 2.5\,ms, 60/60 answered; lab, gateway $\rightarrow$ relay $\rightarrow$ reply under 1\,s in 12/12 runs after the sleep fix (about 7\,s before it, 1\,s log resolution; Section~\ref{sec:sleepfix}); browser round trip: not timed \\
+  8 & Alarm & threshold crossed $\rightarrow$ e-mail & < 30\,s & lab: alarm raised about 10\,s after the threshold was lowered, web notification and e-mail received (Section~\ref{sec:rulechain}); e-mail arrival not timed \\
+  9 & OTA & assign $\rightarrow$ UPDATED; wrong checksum $\rightarrow$ FAILED & < 2\,min & not done: the package was created (Fig.~\ref{fig:otapkg}) but not assigned in the lab \\
+  10 & Gateway AI & unplug the sensor node; freeze a value & event < 60\,s & SIL, $N=5$ each: silent node reported after 30.6\,s (rule: 30\,s); frozen temperature or humidity reported on the 12th identical sample, 60\,s at 5\,s per sample; frozen light or soil on the 60th, 300\,s; threshold event 9\,ms median ($N=30$); hardware: not tested \\
+  11 & Gateway restart & child devices reconnect on CoreIOT & yes & SIL, $N=10$: both children re-announced 19\,ms median (max 28\,ms) after the process starts, first telemetry after 0.2\,s; real CoreIOT: not tested \\
   12 & CoreIOT unreachable & broker down 2--20\,s, then back & reconnect, no loss & SIL, 5 outages: gateway reconnected 0.03--1.10\,s after the broker returned, but 82 of 84 telemetry samples sent during the outages were lost (no buffering) \\
   \bottomrule
 \end{longtable}
@@ -75,11 +75,10 @@ magnitude, not a precise figure. Raw samples, plots and the reproduction steps a
 \textbf{O2}, accuracy part: the model scores 0.908, 0.943 and 0.973 (fan, mist, light), above the
 90\,\% target, but the fan figure is within one standard deviation of it, and
 Section~\ref{sec:train} shows that on synthetic data the score measures how well the network
-copies the labelling rule, so the objective is open until the on-board row
-of Table~\ref{tab:ml2} is filled. \textbf{O3} and \textbf{O4}: the gateway itself adds about
+copies the labelling rule, and the accuracy on the board was not measured, so this part of the objective stays open. \textbf{O3} and \textbf{O4}: the gateway itself adds about
 1\,ms to a telemetry message and 1.4\,ms to an RPC round trip, and 9\,ms to turn a threshold
 crossing into an event on the cloud link (medians of the last run), so nearly all of the 3\,s, 2\,s and 30\,s budgets are
-left to Wi-Fi, the internet and CoreIOT; these must still be measured with the real cloud.
+left to Wi-Fi, the internet and CoreIOT; the real-cloud figures were not measured.
 
 \paragraph{O6 (frozen sensor): missed at first, then fixed.}
 A silent node is reported after 30.6\,s, within the 60\,s target. The first version reported a
@@ -91,7 +90,7 @@ exactly the 12th sample. The light and soil channels are whole percentages that 
 repeat for minutes, so they keep the 60-sample window (300\,s); O6 is therefore met for
 temperature and humidity and not for light and soil. The 60\,s figure follows from the sample
 count and the firmware's 5\,s period, and that a healthy DHT20 never triggers the rule is to be
-confirmed on the board. \todo{lab check: no false \texttt{sensor\_stuck} on temperature or humidity during a long run}
+confirmed on the board; this was not checked in the lab session.
 
 \paragraph{Limitation found by the tests: no store-and-forward.}
 When the CoreIOT broker is unreachable the gateway reconnects by itself, but telemetry produced
@@ -99,6 +98,21 @@ meanwhile is dropped (82 of 84 samples in the five outages). The control loop be
 nodes does not pass through the gateway and is unaffected, but the CoreIOT history has a gap. A bounded queue that replays the samples with their original
 timestamps after reconnecting is listed as future work (Chapter~\ref{ch:conclusion}).
 
-\paragraph{Still to measure.} Tests 1--4, 8 and 9, the hardware part of 5--7, 10 and 11, and
-the hardware photos need the boards and the real CoreIOT account.
-\todo{compare each hardware result with O1--O6 and explain any miss and its cause}
+\paragraph{Hardware results against the objectives.} The lab session lasted five hours, and
+several timed tests were not run in it; the table says so for each.
+\begin{itemize}
+  \item \textbf{O1} (reaction < 500\,ms without a router): shown working but not timed. With the
+  hotspot off, the fan relay followed the model's decision over ESP-NOW (video 01:37--02:24).
+  Delivery was poor until the Wi-Fi power-save fix (18\,\% of DECISIONs, then 98\,\%), which was
+  the main problem found on the hardware (Section~\ref{sec:sleepfix}).
+  \item \textbf{O2} (inference < 5\,ms, accuracy $\geq$ 90\,\%): the speed is met on the board
+  (median 171\,\textmu s, maximum 429\,\textmu s); the accuracy is met only on synthetic data.
+  \item \textbf{O3} (telemetry < 3\,s, command < 2\,s): not measured end to end with the real
+  CoreIOT. In the lab the gateway-to-relay-to-reply part took under 1\,s in 12 of 12 runs after
+  the fix, and the gateway's own share is about 1\,ms (SIL).
+  \item \textbf{O4} (alarm < 30\,s): met for the alarm, raised about 10\,s after the threshold
+  was crossed; the e-mail arrived but its delay was not timed.
+  \item \textbf{O5} (OTA < 2\,min with checksum): not demonstrated; only the package was created.
+  \item \textbf{O6} (stopped node or frozen sensor < 60\,s): met in SIL for a silent node and for
+  temperature and humidity, not for light and soil (300\,s); not tested on the hardware.
+\end{itemize}
