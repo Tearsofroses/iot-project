@@ -36,8 +36,21 @@ The pin assignment is defined in \file{firmware/sensor_node/include/config.h} an
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/hardware_photo.jpg}{\includegraphics[width=0.8\textwidth]{hardware_photo.jpg}}{\fbox{\parbox[c][5cm][c]{0.8\textwidth}{\centering\todo{photo of the wired prototype: figures/hardware\_photo.jpg}}}}
-  \caption{Assembled prototype}\label{fig:hwphoto}
+  \includegraphics[width=0.62\textwidth]{hardware_photo.jpg}
+  \caption[Assembled prototype]{Assembled prototype: the LCD (top) shows temperature, humidity,
+  light, soil, the relay states and the mode; the YoloUNO sensor node (left) with the DHT20 and the
+  light sensor, the 4-relay board (centre), the relay node's ESP32 (right) and the fan (bottom)}\label{fig:hwphoto}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{tabular}{@{}cc@{}}
+    \includegraphics[height=5.2cm]{hw_sensors.jpg} & \includegraphics[height=5.2cm]{hw_yolouno.jpg} \\
+    \small (a) LCD, light sensor and DHT20 & \small (b) YoloUNO ESP32-S3 wiring \\[4pt]
+    \includegraphics[height=5.2cm]{hw_relay_board.jpg} & \includegraphics[height=5.2cm]{hw_relay_esp32.jpg} \\
+    \small (c) 4-channel relay board & \small (d) relay node ESP32 \\
+  \end{tabular}
+  \caption{Details of the prototype}\label{fig:hwdetails}
 \end{figure}
 
 \section{Device Firmware}
@@ -78,12 +91,12 @@ retries the saved network. The same form is reachable at \texttt{/config} when c
 Holding the BOOT button for 3\,s forgets the Wi-Fi and reopens the set-up access point. This
 follows the AP/STA fall-back of the two semester-251 reports \cite{hk251a,hk251b}. The form
 has no login and the password crosses the set-up access point in plain HTTP; both are lab-grade
-limitations (Chapter~\ref{ch:conclusion}). \todo{verify on the board and add a screenshot of the form}
+limitations (Chapter~\ref{ch:conclusion}). \todo{add a screenshot of the Wi-Fi settings form (/config)}
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/node_web.png}{\includegraphics[width=0.6\textwidth]{node_web.png}}{\fbox{\parbox[c][5cm][c]{0.6\textwidth}{\centering\todo{screenshot of http://gh-sensor-01.local: figures/node\_web.png}}}}
-  \caption{On-device web page of the sensor node}\label{fig:nodeweb}
+  \includegraphics[width=\textwidth]{node_web.png}
+  \caption{On-device web page of the sensor node (lab, 6 December 2026): live readings, TinyML outputs, relay buttons and ESP-NOW link status}\label{fig:nodeweb}
 \end{figure}
 
 \section{Device-to-Device Communication (T06)}\label{sec:d2d}
@@ -129,8 +142,8 @@ carries the AI events (Section~\ref{sec:gwai}). Code: \file{gateway/src/greenhou
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/coreiot_devices.png}{\includegraphics[width=0.9\textwidth]{coreiot_devices.png}}{\fbox{\parbox[c][4cm][c]{0.9\textwidth}{\centering\todo{CoreIOT device list showing the two nodes created by gh-gateway: figures/coreiot\_devices.png}}}}
-  \caption{The gateway and its two child devices on CoreIOT, active during a run of the gateway with the node simulator}\label{fig:coreiotdevices}
+  \includegraphics[width=\textwidth]{coreiot_devices.png}
+  \caption{The gateway and its two child devices on CoreIOT, all active with the real nodes}\label{fig:coreiotdevices}
 \end{figure}
 
 \subsection{Web UI (T10)}\label{sec:gwui}
@@ -352,8 +365,8 @@ the same live data. Configuration steps: \file{docs/coreiot/SETUP.md}.
 
 \begin{figure}[H]
   \centering
-  \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth,height=0.75\textheight,keepaspectratio]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
-  \caption{CoreIOT ``Smart Greenhouse'' dashboard during a heatwave run of the node simulator through the real gateway}\label{fig:dashboard}
+  \IfFileExists{figures/coreiot_dashboard.png}{\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{coreiot_dashboard.png}}{\fbox{\parbox[c][5cm][c]{0.9\textwidth}{\centering\todo{CoreIOT dashboard screenshot: figures/coreiot\_dashboard.png}}}}
+  \caption{CoreIOT ``Smart Greenhouse'' dashboard with the real nodes (lab, 6 December 2026)}\label{fig:dashboard}
 \end{figure}
 
 \subsection{RuleChain (T12) and Notification Alerts (T13)}\label{sec:rulechain}
@@ -388,18 +401,42 @@ administrators whenever one of these alarms, or a gateway AI alarm, is created.
   \caption{RuleChain ``Greenhouse control'' on CoreIOT}\label{fig:rulechain}
 \end{figure}
 
-In the simulator run the temperature passed 35\,°C: the gateway reported a critical
-\texttt{threshold} event, the rule chain sent \texttt{setRelay \{ch: 1, on: true\}} and the relay
-node turned the fan on, and CoreIOT raised the alarms and notifications of
-Figure~\ref{fig:notification}. When the temperature fell below 32\,°C the chain sent
-\texttt{setMode AUTO} and local control resumed. The first version of the chain re-sent
-\texttt{setRelay} with every telemetry message while the temperature stayed high (19 RPCs in
-90\,s); the \texttt{emergency} flag now suppresses repeats until the chain returns to AUTO.
+\paragraph{Test with the real nodes.} With the room at about 30\,°C, the shared attribute
+\texttt{max\_temp} of \texttt{gh-sensor-01} was lowered from 35 to 25. Within one telemetry
+period the rule chain sent a single \texttt{setRelay \{ch: 1, on: true\}}
+(Figure~\ref{fig:rpcdebug}), the relay node answered \emph{Success} and switched to MANUAL with
+the fan on, and after 10\,s CoreIOT raised the \emph{High temperature} alarm
+(Figure~\ref{fig:alarmlist}), the web notification and the e-mail
+(Figures~\ref{fig:notification} and~\ref{fig:email}). Setting \texttt{max\_temp} back to 35 made
+the chain send \texttt{setMode AUTO}; the alarm cleared at 30.3\,°C. An earlier version of the
+chain re-sent \texttt{setRelay} with every telemetry message while the temperature stayed high
+(19 RPCs in 90\,s in a simulator run); the \texttt{emergency} flag now suppresses repeats until
+the chain returns to AUTO.
+
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.5\textwidth]{coreiot_notification.png}
-  \caption{CoreIOT notifications for the \emph{High temperature} and \emph{Gateway AI event}
-  alarms (simulator run)}\label{fig:notification}
+  \includegraphics[width=0.8\textwidth]{coreiot_rpc_debug.png}\\[4pt]
+  \includegraphics[width=0.32\textwidth]{coreiot_rpc_payload.png}
+  \caption{Debug events of the ``Send RPC to relay'' node during the test: one request, the
+  \emph{Success} reply from the relay node, and the message sent}\label{fig:rpcdebug}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{coreiot_alarms.png}
+  \caption{Active alarms during the test}\label{fig:alarmlist}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.36\textwidth}\centering
+    \includegraphics[width=\textwidth]{coreiot_notification.png}
+    \caption{Web notifications}\label{fig:notification}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.6\textwidth}\centering
+    \includegraphics[width=\textwidth]{coreiot_email.png}
+    \caption{Alarm e-mail from CoreIOT}\label{fig:email}
+  \end{minipage}
 \end{figure}
 
 \subsection{OTA Firmware Update (T14)}\label{sec:ota}
@@ -415,6 +452,13 @@ Figure~\ref{fig:notification}. When the temperature fell below 32\,°C the chain
         slot, checks SHA-256, reboots and reports UPDATED with the new
         \texttt{current\_fw\_version} (or FAILED with \texttt{fw\_error}).
 \end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\textwidth]{coreiot_ota_package.png}
+  \caption{OTA package \texttt{gh-sensor} 1.1.0 on CoreIOT, with an external URL served by the gateway}\label{fig:otapkg}
+\end{figure}
+
 \todo{screenshot of the OTA widget showing UPDATED, and the timing in Table~\ref{tab:results}}
 
 \section{Advanced Features}\label{sec:advanced}
