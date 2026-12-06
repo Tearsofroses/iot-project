@@ -1,11 +1,19 @@
 \chapter{Conclusion and Future Work}\label{ch:conclusion}
 
 \section{Achieved Results}
-\todo{summarise against O1--O6 once Chapter 4 has numbers}
 The group built a two-node greenhouse controller whose control loop runs entirely on the
 devices (TinyML on the ESP32-S3, ESP-NOW to the relay board), and an IoT gateway that adds
-event detection, a local web application and a full link to CoreIOT, covering thirteen
-technology elements and one advanced feature.
+event detection, a local web application and a full link to CoreIOT. Eleven technology elements
+(T04--T13, T15) and one advanced feature (N06) work on the hardware; OTA (T14) is implemented
+but was not demonstrated.
+
+Against the objectives: the model runs in 171\,\textmu s on the board, far under 5\,ms (O2,
+speed), and its accuracy target is met on synthetic data only. The control loop works with the
+router off (O1), and the CoreIOT alarm was raised about 10\,s after the threshold was crossed
+(O4). The reaction time, the cloud latencies (O3) and the OTA timing (O5) were not measured on
+the hardware, and the gateway's detection of a stopped node or frozen sensor (O6) was tested
+only in software-in-the-loop runs. The main hardware lesson was the ESP32 Wi-Fi power-save mode,
+which dropped most ESP-NOW frames until it was switched off.
 
 \section{Limitations}
 \begin{itemize}
@@ -20,8 +28,8 @@ technology elements and one advanced feature.
         window (Chapter~\ref{ch:testing}, objective O6).
   \item The Wi-Fi set-up page of the sensor node has no login, and the password crosses the set-up
         access point in plain HTTP.
-  \item The firmware builds, but the Wi-Fi set-up page, the BOOT-hold reset and the OTA rollback
-        have only been compiled, not run on a board \todo{update after the lab session}.
+  \item The BOOT-hold Wi-Fi reset, the OTA update and its rollback have only been compiled, not
+        run on a board; the Wi-Fi set-up page was tested on the board.
 \end{itemize}
 
 \section{Future Work}

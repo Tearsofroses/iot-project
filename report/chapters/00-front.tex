@@ -81,20 +81,20 @@ Evidence: video timestamps refer to the demo video; source paths are relative to
   T02 & Sensor using Modbus RS485 & 1.0 & No & -- & -- \\
   T03 & Sensor connected via BLE & 1.5 & No & -- & -- \\
   \multicolumn{6}{@{}l}{\itshape Group 2 -- On-device AI (TinyML)} \\
-  T04 & Information inferred by TinyML on the device & 1.0 & Yes & \ref{sec:deploy} & video \todo{mm:ss}, \file{tinyml.cpp} \\
+  T04 & Information inferred by TinyML on the device & 1.0 & Yes & \ref{sec:deploy} & video 00:42--01:37, \file{tinyml.cpp} \\
   T05 & Tooling for data collection, training, export & 1.0 & Yes & \ref{sec:data}, \ref{sec:train} & gateway Data tab, \file{ml/train.py} \\
   \multicolumn{6}{@{}l}{\itshape Group 3 -- Local communication and interfaces} \\
-  T06 & Wireless communication using ESP-NOW & 1.5 & Yes & \ref{sec:d2d} & video \todo{mm:ss} (router off) \\
-  T07 & On-device web server & 1.0 & Yes & \ref{sec:webserver} & Fig.~\ref{fig:nodeweb} \\
+  T06 & Wireless communication using ESP-NOW & 1.5 & Yes & \ref{sec:d2d} & video 01:37--02:24 (router off) \\
+  T07 & On-device web server & 1.0 & Yes & \ref{sec:webserver} & Fig.~\ref{fig:nodeweb}, video 02:24 \\
   \multicolumn{6}{@{}l}{\itshape Group 4 -- Local IoT gateway} \\
   T08 & IoT gateway on a PC & 1.0 & Yes & \ref{sec:gateway} & \file{gateway/} \\
   T09 & AI on the gateway, events to the server & 1.0 & Yes & \ref{sec:gwai} & event log, CoreIOT telemetry \\
-  T10 & Monitoring and control UI on the gateway & 1.0 & Yes & \ref{sec:gwui} & Fig.~\ref{fig:gwoverview} \\
+  T10 & Monitoring and control UI on the gateway & 1.0 & Yes & \ref{sec:gwui} & Fig.~\ref{fig:gwoverview}, video 03:10 \\
   \multicolumn{6}{@{}l}{\itshape Group 5 -- CoreIOT platform} \\
-  T11 & Templates, dashboard, remote control & 1.0 & Yes & \ref{sec:dashboard} & Fig.~\ref{fig:dashboard}, public link \\
+  T11 & Templates, dashboard, remote control & 1.0 & Yes & \ref{sec:dashboard} & Fig.~\ref{fig:dashboard}, public link, video 03:10 \\
   T12 & RuleChain smart features & 1.0 & Yes & \ref{sec:rulechain} & Fig.~\ref{fig:rulechain} \\
   T13 & Threshold alert notifications & 0.5 & Yes & \ref{sec:rulechain} & Fig.~\ref{fig:notification} \\
-  T14 & OTA firmware update & 2.0 & Yes & \ref{sec:ota} & video \todo{mm:ss} \\
+  T14 & OTA firmware update & 2.0 & Partly & \ref{sec:ota} & Fig.~\ref{fig:otapkg}; package only, the update on the board was not shown \\
   T15 & CoreIOT gateway synchronised with the local gateway & 2.0 & Yes & \ref{sec:gwcloud} & Fig.~\ref{fig:coreiotdevices} \\
   \bottomrule
 \end{longtable}
@@ -115,7 +115,7 @@ Evidence: video timestamps refer to the demo video; source paths are relative to
 \end{longtable}
 \normalsize
 
-\textbf{Total self-assessed score:} Technology: 14/8 $\rightarrow$ 8 -- Advanced: 1/1.
+\textbf{Total self-assessed score:} Technology: 12/8 $\rightarrow$ 8 (T14 not counted, as the update was not demonstrated) -- Advanced: 1/1.
 
 \tableofcontents
 \listoffigures
