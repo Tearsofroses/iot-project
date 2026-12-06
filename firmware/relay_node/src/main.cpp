@@ -213,6 +213,7 @@ void setup() {
   WiFi.mode(WIFI_STA);
   WiFi.setHostname(NODE_ID);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+  WiFi.setSleep(false);  // modem sleep drops most ESP-NOW broadcasts (lab 2026-12-06: 18 % delivered)
   for (int i = 0; i < 30 && WiFi.status() != WL_CONNECTED; i++) delay(500);
   Serial.printf("%s v%s, Wi-Fi %s %s\n", NODE_ID, FW_VERSION, WiFi.status() == WL_CONNECTED ? "ok" : "offline",
                 WiFi.localIP().toString().c_str());

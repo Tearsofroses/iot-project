@@ -18,7 +18,7 @@
 #define PIN_NEOPIXEL 45
 #define PIN_LED 48
 #define LCD_ADDR 0x21      // 33, as in Lab 3
-#define LIGHT_INVERT 0     // 1 if the module reads high in the dark
+#define LIGHT_INVERT 1     // 1 if the module reads high in the dark
 #define SOIL_RAW_DRY 3300  // calibrate: raw ADC in dry air
 #define SOIL_RAW_WET 1300  // calibrate: raw ADC in a glass of water
 
