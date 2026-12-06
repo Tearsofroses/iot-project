@@ -91,12 +91,18 @@ retries the saved network. The same form is reachable at \texttt{/config} when c
 Holding the BOOT button for 3\,s forgets the Wi-Fi and reopens the set-up access point. This
 follows the AP/STA fall-back of the two semester-251 reports \cite{hk251a,hk251b}. The form
 has no login and the password crosses the set-up access point in plain HTTP; both are lab-grade
-limitations (Chapter~\ref{ch:conclusion}). \todo{add a screenshot of the Wi-Fi settings form (/config)}
+limitations (Chapter~\ref{ch:conclusion}). Figure~\ref{fig:nodeconfig} shows the form on the board.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{node_web.png}
   \caption{On-device web page of the sensor node (lab, 6 December 2026): live readings, TinyML outputs, relay buttons and ESP-NOW link status}\label{fig:nodeweb}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\textwidth]{node_config.png}
+  \caption{Wi-Fi settings form of the sensor node at \texttt{/config} (the password field stays empty and keeps the saved one)}\label{fig:nodeconfig}
 \end{figure}
 
 \section{Device-to-Device Communication (T06)}\label{sec:d2d}
