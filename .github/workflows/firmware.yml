@@ -60,7 +60,7 @@ jobs:
           if-no-files-found: error
 
   relay:
-    name: relay node (yd_esp32_c3)
+    name: relay node (yd_esp32_c3, esp32s3)
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -86,7 +86,7 @@ jobs:
         run: cp include/secrets.h.example include/secrets.h
 
       - name: Build
-        run: pio run
+        run: pio run -e yd_esp32_c3 -e esp32s3 -e esp32s3_usb
 
       - uses: actions/upload-artifact@v4
         with:
