@@ -16,3 +16,20 @@ ml/data/datasets/
 .vscode/
 report/build/
 firmware/sensor_node/test_host/eval_host
+# LaTeX build files from local/Overleaf builds in report/ (they break latexmk in CI;
+# the build goes to report/build/)
+report/*.aux
+report/*.bbl
+report/*.bcf
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.lof
+report/*.log
+report/*.lot
+report/*.out
+report/*.pdf
+report/*.run.xml
+report/*.synctex.gz
+report/*.toc
+report/*.xdv
