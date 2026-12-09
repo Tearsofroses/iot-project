@@ -7,7 +7,8 @@ docs/                 design, roadmap, CoreIOT guide, hardware walkthrough, cour
 firmware/common/      ESP-NOW packet shared by both boards
 firmware/sensor_node/ YoloUNO ESP32-S3 (PlatformIO): sensors, TinyML, ESP-NOW, web, OTA
   test_host/          offline tests: C inference = Keras, packet + hysteresis
-firmware/relay_node/  YD-ESP32-C3-4IN4OUT (PlatformIO): 4 relays, buttons, AUTO/MANUAL
+firmware/relay_node/  ESP32-S3 + relay module, or YD-ESP32-C3-4IN4OUT (PlatformIO):
+                      4 relays, buttons, AUTO/MANUAL
 firmware/tasmota/     Tasmota alternative for the relay board, optional T01
 gateway/              Python gateway (uv): CoreIOT link, AI events, web UI, simulator, tests
 ml/                   TinyML tooling: synthetic data, recording, training, export
@@ -17,11 +18,11 @@ tools/fw_info.py      size + SHA-256 of a firmware image for CoreIOT OTA
 
 \section{Environment Requirements}
 \begin{itemize}
-  \item VS Code with PlatformIO; the course board file \texttt{boards/yolo\_uno.json} (copied from
+  \item VS Code with PlatformIO; the course board file \file{boards/yolo_uno.json} (copied from
         the lecturer's starter project into \file{firmware/sensor_node/boards/}). The firmware pins
-        the platform \texttt{espressif32@6.9.0}: newer platforms use a compiler that
-        \texttt{TensorFlowLite\_ESP32@1.0.0} does not build with. Use a separate PlatformIO core
-        directory (\texttt{PLATFORMIO\_CORE\_DIR}) if the course labs use a newer platform.
+        the platform \code{espressif32@6.9.0}: newer platforms use a compiler that
+        \code{TensorFlowLite_ESP32@1.0.0} does not build with. Use a separate PlatformIO core
+        directory (\code{PLATFORMIO_CORE_DIR}) if the course labs use a newer platform.
   \item Python $\geq$ 3.10 and \texttt{uv} for the gateway; Python 3.11 for \texttt{ml/} (TensorFlow 2.13).
   \item Mosquitto MQTT broker on the gateway PC.
   \item A CoreIOT account.
@@ -41,11 +42,28 @@ CoreIOT configuration (gateway device, profiles, dashboard, RuleChain, alarms, O
 \section{Build, Flash and Run}
 \begin{lstlisting}[language=bash]
 cd firmware/sensor_node && pio run -t upload && pio device monitor
-cd ../relay_node && pio run -t upload
+cd ../relay_node && pio run -e esp32s3 -t upload   # lab kit: ESP32-S3 + relay module
+#   -e esp32s3_usb if the board is plugged in by its native USB port,
+#   -e yd_esp32_c3 for the YD-ESP32-C3-4IN4OUT board
 cd ../../gateway && uv sync --extra dev && uv run pytest
 mosquitto -v &
 uv run greenhouse-gw              # web UI on http://localhost:8080
 \end{lstlisting}
+
+\paragraph{Power-on order.} (1) The Wi-Fi access point: it must be on before the nodes start,
+otherwise both nodes fall back to channel~1 without the network (Section~\ref{sec:d2d}).
+(2) Mosquitto and the gateway on the PC. (3) The relay node. (4) The sensor node. The nodes retry
+the MQTT connection every 5\,s, so another order of steps 2--4 only delays the moment everything is
+online.
+
+\paragraph{Checks.} The sensor node's Serial monitor prints \texttt{TFLM ready}, the ESP-NOW
+channel and \texttt{MQTT connected to gateway} (Listing~\ref{lst:tflmserial}, where the channel is
+1), and its LCD ends line~2 with \texttt{AUT}. The relay node prints the same ESP-NOW channel. The gateway's Overview tab shows both
+nodes online with live values, and on CoreIOT the devices \texttt{gh-sensor-01} and
+\texttt{gh-relay-01} are active under \texttt{gh-gateway}. Warming the DHT20 by hand raises the
+fan score above 0.6 and relay~1 clicks; the Control tab and the dashboard switches toggle the relays
+and put the relay node in MANUAL. \file{docs/hardware/WALKTHROUGH.md} gives every step with its
+expected output.
 To evaluate or retrain the TinyML model (Python 3.11 virtual environment with
 \file{ml/requirements.txt}): \texttt{python evaluate.py} (about 9\,minutes, figures in
 \file{ml/out/plots/}), \texttt{python clean.py data/rec\_*.csv -o data/clean} for recorded

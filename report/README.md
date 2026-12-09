@@ -10,14 +10,15 @@ It replaces `docs/report/REPORT_DRAFT.md`, which is kept only as history.
   **IoTReport**.
 - **Latest `main`**: the pre-release **report-latest** on the Releases page.
 - **Submission**: push a tag, e.g. `git tag v1.0 && git push origin v1.0`; the PDF is attached to
-  release `v1.0`. Rename it to `[ClassCode]_[GroupCode]_IoTReport.pdf` (or build locally with
-  `make PDFNAME=CC01_G07_IoTReport.pdf`).
+  release `v1.0` as `CC01-CC02_IoTReport.pdf`. The course asks for
+  `[ClassCode]_[GroupCode]_IoTReport.pdf`; the members are in classes CC01 and CC02 and the group
+  has no group code, hence the name.
 
 ## Build locally
 
 ```bash
 cd report
-make          # build/main.pdf and build/IoTReport.pdf
+make          # build/main.pdf and build/CC01-CC02_IoTReport.pdf
 make watch    # rebuild on save
 make todo     # list what is still missing
 make final    # fails while any \todo{} remains: run before submitting

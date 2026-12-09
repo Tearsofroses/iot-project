@@ -8,29 +8,29 @@ The pin assignment is defined in \file{firmware/sensor_node/include/config.h} an
 \begin{table}[H]
   \centering\small
   \caption{Sensor node (YoloUNO ESP32-S3) connections}\label{tab:pins-sensor}
-  \begin{tabularx}{\textwidth}{@{}llX@{}}
-    \toprule
+  \begin{tabularx}{\textwidth}{|l|l|>{\raggedright\arraybackslash}X|}
+    \hline
     Signal & Pin & Note \\
-    \midrule
-    I2C SDA / SCL & GPIO 11 / 12 & DHT20 (0x38) and LCD PCF8574 (0x21) on the same bus, 3.3\,V \\
-    Light sensor & GPIO 1 (A0) & Analog output, 3.3\,V supply \\
-    Soil moisture & GPIO 2 (A1) & Analog, calibrated dry/wet in \file{config.h} \\
-    NeoPixel & GPIO 45 & On-board status colour \\
+    \hline
+    I2C SDA / SCL & GPIO 11 / 12 & DHT20 (0x38) and LCD PCF8574 (0x21) on the same bus, 3.3\,V \\ \hline
+    Light sensor & GPIO 1 (A0) & Analog output, 3.3\,V supply \\ \hline
+    Soil moisture & GPIO 2 (A1) & Analog, calibrated dry/wet in \file{config.h} \\ \hline
+    NeoPixel & GPIO 45 & On-board status colour \\ \hline
     LED & GPIO 48 & Heartbeat \\
-    \bottomrule
+    \hline
   \end{tabularx}
 \end{table}
 
 \begin{table}[H]
   \centering\small
-  \caption{Relay node (YD-ESP32-C3-4IN4OUT) connections}\label{tab:pins-relay}
-  \begin{tabularx}{\textwidth}{@{}llX@{}}
-    \toprule
-    Signal & Pin & Load \\
-    \midrule
-    Relay 1 / 2 / 3 / 4 & GPIO 4 / 5 / 6 / 7 & Fan / mist pump / grow light / alarm buzzer \\
-    Button 1--4 & GPIO 0 / 1 / 8 / 9 & Active low; toggle relay $n$, long press on button 1 returns to AUTO \\
-    \bottomrule
+  \caption{Relay node (ESP32-S3 board and 4-channel relay module) connections}\label{tab:pins-relay}
+  \begin{tabularx}{\textwidth}{|l|l|>{\raggedright\arraybackslash}X|}
+    \hline
+    Signal & Pin & Load / note \\
+    \hline
+    Relay 1 / 2 / 3 / 4 & GPIO 4 / 5 / 6 / 7 $\rightarrow$ IN1--IN4 & Fan / mist pump / grow light / alarm buzzer \\ \hline
+    Button 1--4 & GPIO 0 (BOOT) / 1 / 8 / 9 & Active low, to GND; toggle relay $n$, long press on button 1 returns to AUTO \\
+    \hline
   \end{tabularx}
 \end{table}
 
@@ -56,24 +56,86 @@ The pin assignment is defined in \file{firmware/sensor_node/include/config.h} an
 \section{Device Firmware}
 
 \subsection{Sensor node \texttt{gh-sensor-01} (T04, T06, T07, T14)}
-The firmware (PlatformIO, Arduino framework on ESP-IDF) runs four FreeRTOS tasks that share one
-\texttt{AppState} structure protected by a mutex:
+The firmware (PlatformIO, Arduino framework on ESP-IDF, environment \texttt{yolo\_uno}) runs five
+FreeRTOS tasks that share one \texttt{AppState} structure protected by a mutex
+(Figure~\ref{fig:sensortasks}):
 \begin{itemize}
   \item \texttt{sensors} (priority 3, 4\,KB stack): reads the DHT20 and both ADC channels every
         \texttt{interval\_ms}, scales them to physical units and updates the LCD.
   \item \texttt{TinyML} (priority 1, 4\,KB stack, 8\,KB static tensor arena as in the Week~11
-        lecture): runs inference on the newest readings and the hysteresis decision (Section~\ref{sec:deploy}).
-  \item \texttt{net} (priority 2, 8\,KB stack): Wi-Fi, ESP-NOW, MQTT to the gateway and OTA.
-  \item \texttt{web} (priority 1, 6\,KB stack): the on-device web server.
+        lecture): runs inference on the newest readings and the hysteresis decision
+        (Section~\ref{sec:deploy}), and broadcasts the decision as an ESP-NOW DECISION packet.
+  \item \texttt{net} (priority 2, 8\,KB stack): Wi-Fi, MQTT to the gateway (telemetry, RPC,
+        shared attributes) and OTA.
+  \item \texttt{web} (priority 1, 6\,KB stack): the on-device web server; its relay and mode
+        buttons are sent to the relay node as ESP-NOW COMMAND packets.
+  \item \texttt{boot} (priority 1, 3\,KB stack): holding the BOOT button for 3\,s forgets the
+        saved Wi-Fi (Section~\ref{sec:webserver}).
 \end{itemize}
+The STATE packets of the relay node are received in the ESP-NOW callback, which stores the relay
+states in \texttt{AppState}.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[font=\small,
+      task/.style={draw, rounded corners, fill=green!8, minimum width=2.8cm, minimum height=0.8cm, align=center},
+      ext/.style={draw, fill=black!5, minimum width=2.6cm, minimum height=0.8cm, align=center},
+      lbl/.style={font=\footnotesize, fill=white, inner sep=1pt, align=center},
+      ar/.style={-{Stealth[length=2mm]}}, br/.style={{Stealth[length=2mm]}-{Stealth[length=2mm]}}]
+    \node[draw, thick, fill=yellow!15, minimum width=3.2cm, minimum height=1.1cm, align=center] (st) at (0,0) {\texttt{AppState}\\(mutex)};
+    \node[task] (sen) at (-4.4, 1.8) {\texttt{sensors} (P3)};
+    \node[task] (ml)  at ( 4.4, 1.8) {\texttt{TinyML} (P1)};
+    \node[task] (web) at (-4.4,-1.8) {\texttt{web} (P1)};
+    \node[task] (net) at ( 4.4,-1.8) {\texttt{net} (P2)};
+    \node[task] (boot) at (0,-3.2) {\texttt{boot} (P1):\\hold BOOT 3\,s, forget Wi-Fi};
+    \node[ext] (in)  at (-9.2, 1.8) {DHT20 (I2C)\\light, soil (ADC)};
+    \node[ext] (lcd) at (-9.2, 0.2) {LCD 16$\times$2};
+    \node[ext] (br)  at (-9.2,-1.8) {Browser};
+    \node[ext] (rel) at (10.4, 1.8) {Relay node};
+    \node[ext] (gw)  at (10.4,-1.8) {Gateway\\(Mosquitto)};
+    \draw[ar] (in) -- (sen);
+    \draw[ar] (sen.south) |- (lcd.east);
+    \draw[ar] (sen) -- node[lbl] {readings} (st);
+    \draw[br] (st) -- node[lbl, pos=0.4] {readings /\\scores, want} (ml);
+    \draw[ar] (ml) -- node[lbl, above=2pt] {DECISION\\(ESP-NOW)} (rel);
+    \draw[ar] (rel.south west) -- node[lbl, pos=0.3] {STATE (ESP-NOW)} (st.east);
+    \draw[br] (st) -- node[lbl] {state} (web);
+    \draw[br] (br) -- node[lbl, above] {HTTP} (web);
+    \draw[br] (st) -- node[lbl] {state} (net);
+    \draw[br] (net) -- node[lbl, above] {MQTT} (gw);
+    \draw[ar] (web.south) -- (-4.4,-4.3) -- node[lbl, pos=0.5] {COMMAND (ESP-NOW)} (12.2,-4.3) -- (12.2,1.8) -- (rel.east);
+  \end{tikzpicture}}
+  \caption{Tasks of the sensor node, the data they share and the links they drive}\label{fig:sensortasks}
+\end{figure}
 
 \subsection{Relay node \texttt{gh-relay-01} (T06)}
-The ESP-NOW receive callback only copies the packet into a FreeRTOS queue; \texttt{loop()}
-applies it. In \textbf{AUTO} mode the relays follow DECISION packets; in \textbf{MANUAL} mode
-they follow RPC commands and the buttons. The mode is stored in NVS so it survives a reset.
-A fail-safe turns the mist pump off when no decision has arrived for 60\,s in AUTO mode, so a
-dead sensor node cannot flood the greenhouse. After every change the node broadcasts a STATE
-packet, which the sensor node uses as an acknowledgement.
+The relay node is an ESP32-S3 development board driving a 4-channel relay module (PlatformIO,
+Arduino framework, environment \texttt{esp32s3}; the environment \texttt{yd\_esp32\_c3} builds the
+same code for the YD-ESP32-C3-4IN4OUT board). It has no FreeRTOS task of its own: the ESP-NOW
+receive callback only copies the packet into a FreeRTOS queue, and \texttt{loop()} applies the
+queued packets, reads the buttons, checks the fail-safe and handles MQTT. The node is the state
+machine of Figure~\ref{fig:relayfsm}. In \textbf{AUTO} mode the relays follow DECISION packets; in
+\textbf{MANUAL} mode they follow RPC commands, the web page and the buttons. The mode is stored in
+NVS so it survives a reset. A fail-safe turns the mist pump off when no decision has arrived for
+60\,s in AUTO mode, so a dead sensor node cannot flood the greenhouse. After every change the node
+broadcasts a STATE packet, which the sensor node uses as an acknowledgement, and it publishes
+\texttt{r1}--\texttt{r4} and \texttt{mode} to the gateway every 10\,s.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[font=\small, >={Stealth[length=2mm]},
+      every state/.style={draw, thick, fill=green!8, minimum size=1.8cm},
+      lbl/.style={font=\footnotesize, text width=5.2cm}]
+    \node[state, initial, initial where=left, initial text={boot: mode read from NVS}] (a) at (0,0) {AUTO};
+    \node[state] (m) at (0,-5) {MANUAL};
+    \path[->] (a) edge[bend left=40] node[lbl, right=3pt, align=left] {\texttt{setRelay} or \texttt{setMode MANUAL} (RPC);\\relay button on the web page;\\short press on a button} (m)
+              (m) edge[bend left=40] node[lbl, left=3pt, align=right] {\texttt{setMode AUTO} (RPC, RuleChain);\\AUTO button on the web page;\\button 1 held for 2\,s} (a)
+              (a) edge[loop above] node[lbl, above, align=center] {DECISION: relays follow\\the \texttt{want} bits;\\no DECISION for 60\,s: pump off} (a)
+              (m) edge[loop below] node[lbl, below, align=center] {RPC, web page or a button\\switches one relay;\\DECISIONs are ignored} (m);
+  \end{tikzpicture}
+  \caption{Relay node modes; every change of mode is saved in NVS and followed by a STATE packet}\label{fig:relayfsm}
+\end{figure}
 
 \paragraph{Problem found in the lab: Wi-Fi power save.}\label{sec:sleepfix}
 On the first run only 18\,\% of the DECISION broadcasts reached the relay node (68 of about 377,
@@ -139,10 +201,12 @@ control loop alive with the router switched off. Delivery measured in the lab is
 \section{IoT Gateway (T08, T10, T15)}\label{sec:gateway}
 
 \subsection{Local side (T08)}
-Nodes publish to a Mosquitto broker on the gateway PC using the topic scheme
-\texttt{gh/<node>/\{telemetry,status,attributes,cmd,cmd/resp,attr\}}. Each node sets a
-retained Last Will on \texttt{gh/<node>/status} so the gateway learns about a power loss
-within the MQTT keep-alive time.
+Nodes publish to a Mosquitto broker on the gateway PC. Each node has one topic tree named after
+it, \texttt{gh/gh-sensor-01/} and \texttt{gh/gh-relay-01/}, with the sub-topics
+\texttt{telemetry}, \texttt{status}, \texttt{attributes}, \texttt{cmd}, \texttt{cmd/resp} and
+\texttt{attr} (Listing~\ref{lst:json}). Each node sets a retained Last Will on its
+\texttt{status} topic, for example \texttt{gh/gh-sensor-01/status}, so the gateway learns about a
+power loss within the MQTT keep-alive time.
 
 \subsection{CoreIOT side (T15)}\label{sec:gwcloud}
 The gateway logs in to \texttt{app.coreiot.io:1883} with the token of a CoreIOT device marked
@@ -151,8 +215,9 @@ The gateway logs in to \texttt{app.coreiot.io:1883} with the token of a CoreIOT 
 \texttt{gh-sensor-01} and \texttt{gh-relay-01} as active child devices of the gateway (and
 creates them on the first connect if they do not exist); \texttt{v1/gateway/telemetry} carries
 timestamped values; shared attributes (thresholds, OTA fields) are requested at start and
-pushed on every change; server-side RPCs arrive on \texttt{v1/gateway/rpc} and are routed to
-\texttt{gh/<node>/cmd} with a request id and a 10\,s timeout. The gateway's own telemetry
+pushed on every change; server-side RPCs arrive on \texttt{v1/gateway/rpc} and are routed to the
+\texttt{cmd} topic of the target node (for example \texttt{gh/gh-relay-01/cmd}) with a request id
+and a 10\,s timeout. The gateway's own telemetry
 carries the AI events (Section~\ref{sec:gwai}). Code: \file{gateway/src/greenhouse_gw/tb_gateway.py},
 \file{hub.py}.
 
@@ -199,7 +264,7 @@ further than five scaled median absolute deviations from the median of its 11-sa
 A temperature step that lasts, such as holding a hair dryer to the sensor, is kept. Labels are
 never changed; rows whose label contradicts a confident agronomy rule are only counted, because
 either the operator forgot to change the label or the rule is wrong. Four unit tests
-(\file{ml/tests/test\_clean.py}) inject each fault into a clean session and check that exactly
+(\file{ml/tests/test_clean.py}) inject each fault into a clean session and check that exactly
 those rows are removed. The script also warns when a class has fewer than 300 rows and when
 every file holds a single label combination: consecutive samples of one session are almost
 identical, so such data must be evaluated with a chronological split instead of random rows
@@ -217,7 +282,7 @@ trains a \emph{fresh} model on the 80\,\% and scores the other 20\,\% (one model
 5\,s on a laptop CPU). Scoring a single already-trained model on many splits would not be
 valid, because that model has seen most of the ``test'' rows during training. Seed~1 is the
 split of \file{train.py}; its model is the one in the firmware, and the confusion matrices and
-decision maps below read the weights from the firmware header \file{model\_weights.h}, so
+decision maps below read the weights from the firmware header \file{model_weights.h}, so
 they describe the model that is flashed.
 
 \begin{figure}[H]
@@ -234,16 +299,16 @@ they describe the model that is flashed.
 \begin{table}[H]
   \centering\small
   \caption{Test-set results on the synthetic data}\label{tab:ml}
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    & \multicolumn{2}{c}{Seed 1 (flashed model)} & \multicolumn{2}{c}{Mean $\pm$ std, 100 splits} & Bayes bound \\
-    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-6}
+  \begin{tabular}{|l|c|c|c|c|c|}
+    \hline
+    & \multicolumn{2}{c|}{Seed 1 (flashed model)} & \multicolumn{2}{c|}{Mean $\pm$ std, 100 splits} & Bayes bound \\
+    \cline{2-3}\cline{4-5}\cline{6-6}
     Output & Accuracy & F1 & Accuracy & F1 & Accuracy \\
-    \midrule
-    Fan   & 0.914 & 0.910 & $0.908 \pm 0.010$ & $0.893 \pm 0.012$ & 0.923 \\
-    Mist  & 0.944 & 0.911 & $0.943 \pm 0.008$ & $0.911 \pm 0.014$ & 0.958 \\
+    \hline
+    Fan   & 0.914 & 0.910 & $0.908 \pm 0.010$ & $0.893 \pm 0.012$ & 0.923 \\ \hline
+    Mist  & 0.944 & 0.911 & $0.943 \pm 0.008$ & $0.911 \pm 0.014$ & 0.958 \\ \hline
     Light & 0.980 & 0.973 & $0.973 \pm 0.005$ & $0.962 \pm 0.007$ & 0.979 \\
-    \bottomrule
+    \hline
   \end{tabular}
 \end{table}
 
@@ -324,11 +389,11 @@ AI task never had less than 1684\,B of stack free. Listing~\ref{lst:tflmserial} 
 lines and the last AI lines from the Serial monitor (one AI line every tenth inference, every 20\,s).
 On-board accuracy over the test vectors was not measured.
 
-\begin{lstlisting}[caption={Serial output of the sensor node in the lab (laptop timestamps; the two Preferences errors are the first-boot NVS lookups)},label={lst:tflmserial},basicstyle=\ttfamily\scriptsize]
+\begin{lstlisting}[caption={Serial output of the sensor node in the lab (laptop timestamps; the hotspot name is masked; the two Preferences errors are the first-boot NVS lookups)},label={lst:tflmserial},basicstyle=\ttfamily\scriptsize]
 12:44:09.468 gh-sensor-01 gh-sensor v1.0.0
 12:44:09.468 [   573][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
 12:44:09.468 TFLM ready: model 3040 B, arena used 864 B
-12:44:10.470 Wi-Fi: connecting to <hotspot>.Web server: http://gh-sensor-01.local
+12:44:10.470 Wi-Fi: connecting to ********.Web server: http://gh-sensor-01.local
              http://10.99.164.3  (setup AP: http://192.168.4.1/config)
 12:44:10.470 . ok 10.99.164.3
 12:44:10.470 ESP-NOW ready on channel 1, MAC A4:CB:8F:EB:2A:F0
@@ -339,7 +404,7 @@ On-board accuracy over the test vectors was not measured.
 12:45:09.402 AI fan 0.99 mist 0.00 light 0.00 -> want 0x01 (165 us, stack free 1684 B)
 12:45:29.450 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (166 us, stack free 1684 B)
 12:45:49.499 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (165 us, stack free 1684 B)
-[...]
+             (AI lines from 12:46 to 15:25 omitted)
 15:25:58.335 AI fan 0.93 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
 15:26:18.174 AI fan 0.95 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
 15:26:58.256 AI fan 0.90 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
@@ -382,21 +447,21 @@ the same live data. Configuration steps: \file{docs/coreiot/SETUP.md}.
 \begin{table}[H]
   \centering\small
   \caption{Widgets of the ``Smart Greenhouse'' dashboard}\label{tab:dashwidgets}
-  \begin{tabular}{@{}p{0.33\textwidth}p{0.17\textwidth}p{0.42\textwidth}@{}}
-    \toprule
+  \begin{tabular}{|>{\raggedright\arraybackslash}p{0.32\textwidth}|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.42\textwidth}|}
+    \hline
     Widget & Alias & Keys / RPC \\
-    \midrule
-    Temperature gauge & sensor & \texttt{temp} (0--60\,\textdegree C) \\
-    Simple gauges $\times$3 & sensor & \texttt{hum}, \texttt{light}, \texttt{soil} (\%) \\
-    Time-series line chart (last hour) & sensor & \texttt{temp}, \texttt{hum}, \texttt{light}, \texttt{soil} \\
-    Bar chart, TinyML output scores & sensor & \texttt{ai\_fan}, \texttt{ai\_mist}, \texttt{ai\_light} \\
-    Switches $\times$4 (fan, mist, light, pump) & relay & state \texttt{r1}--\texttt{r4}; RPC \texttt{setRelay \{ch, on\}} \\
-    AUTO/MANUAL switch & relay & state \texttt{mode}; RPC \texttt{setMode \{mode\}} \\
-    Radial gauge, anomaly score & gateway & \texttt{anomaly\_score} (0--1) \\
-    Time-series table, AI events (24\,h) & gateway & \texttt{event}, \texttt{event\_severity}, \texttt{event\_node}, \texttt{event\_message} \\
-    Alarms table (30 days) & all & alarms of Section~\ref{sec:rulechain} \\
+    \hline
+    Temperature gauge & sensor & \texttt{temp} (0--60\,\textdegree C) \\ \hline
+    Simple gauges $\times$3 & sensor & \texttt{hum}, \texttt{light}, \texttt{soil} (\%) \\ \hline
+    Time-series line chart (last hour) & sensor & \texttt{temp}, \texttt{hum}, \texttt{light}, \texttt{soil} \\ \hline
+    Bar chart, TinyML output scores & sensor & \texttt{ai\_fan}, \texttt{ai\_mist}, \texttt{ai\_light} \\ \hline
+    Switches $\times$4 (fan, mist, light, pump) & relay & state \texttt{r1}--\texttt{r4}; RPC \texttt{setRelay \{ch, on\}} \\ \hline
+    AUTO/MANUAL switch & relay & state \texttt{mode}; RPC \texttt{setMode \{mode\}} \\ \hline
+    Radial gauge, anomaly score & gateway & \texttt{anomaly\_score} (0--1) \\ \hline
+    Time-series table, AI events (24\,h) & gateway & \texttt{event}, \texttt{event\_severity}, \texttt{event\_node}, \texttt{event\_message} \\ \hline
+    Alarms table (30 days) & all & alarms of Section~\ref{sec:rulechain} \\ \hline
     Entities table, node health & all & \texttt{current\_fw\_version}, \texttt{rssi}, \texttt{active} \\
-    \bottomrule
+    \hline
   \end{tabular}
 \end{table}
 
@@ -479,7 +544,9 @@ the chain returns to AUTO.
 \subsection{OTA Firmware Update (T14)}\label{sec:ota}
 \begin{enumerate}
   \item Build the new firmware and compute its size and SHA-256 with \file{tools/fw_info.py}.
-  \item Host the image on the gateway (\texttt{http://<gateway>:8080/fw/<file>}).
+  \item Copy the image to \file{gateway/firmware/}; the gateway web server serves it under
+        \texttt{/fw/} on port 8080 (in the lab the package URL pointed to the gateway laptop at
+        10.99.164.232, Figure~\ref{fig:otapkg}).
   \item On CoreIOT create an OTA package with an external URL (title \texttt{gh-sensor},
         version 1.1.0) and assign it to the device or the profile \cite{tbota}.
   \item CoreIOT sets the shared attributes \texttt{fw\_title}, \texttt{fw\_version},
@@ -512,7 +579,7 @@ as a chart when the event is clicked.
 \end{figure}
 
 \textbf{Telegram alerts (extra, not claimed for any element).} Events of warning severity or
-higher can also be pushed to a Telegram chat (\file{gateway/src/greenhouse\_gw/notify.py}), and
+higher can also be pushed to a Telegram chat (\file{gateway/src/greenhouse_gw/notify.py}), and
 the chat answers \texttt{/status} and \texttt{/events}. The channel is off unless a bot token and
 chat id are set in \file{.env}, it is rate-limited, it ignores every chat except the configured
 one, and a failing network never blocks the gateway. The idea comes from \cite{hk251a}. It is

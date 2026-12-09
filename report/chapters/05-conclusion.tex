@@ -5,7 +5,33 @@ The group built a two-node greenhouse controller whose control loop runs entirel
 devices (TinyML on the ESP32-S3, ESP-NOW to the relay board), and an IoT gateway that adds
 event detection, a local web application and a full link to CoreIOT. Eleven technology elements
 (T04--T13, T15) and one advanced feature (N06) work on the hardware; OTA (T14) is implemented
-but was not demonstrated.
+but was not demonstrated. Table~\ref{tab:status} gives the status of every feature proposed in
+Section~1.4, with the evidence in this report.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Status of the proposed features}\label{tab:status}
+  \begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}p{4.4cm}|l|>{\raggedright\arraybackslash}X|}
+    \hline
+    Feature & Short description & Status & Evidence / remark \\
+    \hline
+    F01 & Sensors every 2\,s, LCD & Completed & Figure~\ref{fig:hwdetails}, video \vid{00}{35} \\ \hline
+    F02 & TinyML decision every 2\,s & Completed & 171\,\textmu s on the board (Section~\ref{sec:deploy}), video \vid{01}{02} \\ \hline
+    F03 & Decision to the relay node over ESP-NOW & Partial & Works without the router (video \vid{01}{58}), 98\,\% delivery; the 100\,ms bound was not timed \\ \hline
+    F04 & Relays, buttons, AUTO/MANUAL, fail-safe & Partial & Relays in AUTO and MANUAL shown (video \vid{02}{31}); buttons and the 60\,s fail-safe not shown in this report \\ \hline
+    F05 & On-device web page and control & Completed & Figure~\ref{fig:nodeweb}, video \vid{02}{31} \\ \hline
+    F06 & Telemetry to CoreIOT as child devices & Completed & Figure~\ref{fig:coreiotdevices}, video \vid{03}{31} \\ \hline
+    F07 & Dashboard and remote control & Completed & Figure~\ref{fig:dashboard}, public link, video \vid{04}{20} \\ \hline
+    F08 & RPC routed to the right node & Completed & 12 of 12 lab RPCs answered in under 1\,s (Table~\ref{tab:results}, test 7) \\ \hline
+    F09 & Anomaly and event detection & Completed & Events on CoreIOT; detection times measured in SIL only (test 10) \\ \hline
+    F10 & Gateway web UI and event log & Completed & Figures~\ref{fig:gwoverview} and~\ref{fig:gwevent}, video \vid{03}{03} \\ \hline
+    F11 & Emergency control in the RuleChain & Completed & Lab test, Figure~\ref{fig:rpcdebug} \\ \hline
+    F12 & Threshold alarms and notifications & Completed & Lab test, Figures~\ref{fig:alarmlist}--\ref{fig:email} \\ \hline
+    F13 & OTA update through the gateway & Partial & Implemented and compiled; package created (Figure~\ref{fig:otapkg}), update not run \\ \hline
+    F14 & Data recording and model training & Completed & Tools in \file{ml/} and the gateway Data tab; the deployed model uses synthetic data only \\
+    \hline
+  \end{tabularx}
+\end{table}
 
 Against the objectives: the model runs in 171\,\textmu s on the board, far under 5\,ms (O2,
 speed), and its accuracy target is met on synthetic data only. The control loop works with the

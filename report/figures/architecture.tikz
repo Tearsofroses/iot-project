@@ -35,7 +35,7 @@
     DHT20 (I2C), light, soil (ADC), LCD\\TinyML (T04) $\cdot$ web server (T07) $\cdot$ OTA (T14)};
   \node[box=green!8, anchor=north, text width=5.0cm, minimum height=3.4cm] (relay)
     at ($(nodetop)+(5.0cm,0)$) {%
-    \textbf{Relay node} \texttt{gh-relay-01}\\YD-ESP32-C3-4IN4OUT\\
+    \textbf{Relay node} \texttt{gh-relay-01}\\ESP32-S3 + 4-channel relay module\\
     R1 fan $\cdot$ R2 mist $\cdot$ R3 light $\cdot$ R4 alarm\\4 buttons $\cdot$ AUTO / MANUAL};
 
   % Node <-> gateway: vertical links (x fixed on the node, y taken from the gateway edge).

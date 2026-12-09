@@ -23,15 +23,15 @@ wrong, and safe operation when the network is down.
 \begin{table}[H]
   \centering\small
   \caption{Comparison with related solutions}\label{tab:related}
-  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.8cm}XX@{}}
-    \toprule
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.8cm}|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+    \hline
     Solution & What it does & Limits \\
-    \midrule
-    Commercial greenhouse controllers \cite{priva} & Full climate control, many sensors, vendor cloud & Expensive, closed, sized for large sites \\
-    Smart plugs on Tasmota or Tuya with cloud rules \cite{tasmota} & Cheap remote relays, timer and threshold rules & Fixed thresholds, need the cloud or router, no learning \\
-    Research IoT smart-farming systems \cite{farooq2019} & Sensor networks with cloud dashboards & Decisions mostly in the cloud, little on-device AI \\
+    \hline
+    Commercial greenhouse controllers \cite{priva} & Full climate control, many sensors, vendor cloud & Expensive, closed, sized for large sites \\ \hline
+    Smart plugs on Tasmota or Tuya with cloud rules \cite{tasmota} & Cheap remote relays, timer and threshold rules & Fixed thresholds, need the cloud or router, no learning \\ \hline
+    Research IoT smart-farming systems \cite{farooq2019} & Sensor networks with cloud dashboards & Decisions mostly in the cloud, little on-device AI \\ \hline
     \textbf{This project} & On-device TinyML decisions, ESP-NOW control loop, gateway AI, CoreIOT dashboard, alarms and OTA & Lab prototype, one sensor node \\
-    \bottomrule
+    \hline
   \end{tabularx}
 \end{table}
 
@@ -54,31 +54,31 @@ Chapter~\ref{ch:testing}, are:
 \end{itemize}
 
 \section{Proposed System Features}
-\begin{longtable}{@{}l p{9.2cm} p{2.4cm} l@{}}
+\begin{longtable}{|l|>{\raggedright\arraybackslash}p{9.2cm}|>{\raggedright\arraybackslash}p{2.4cm}|l|}
   \caption{List of system features}\label{tab:features}\\
-  \toprule
+  \hline
   Code & Feature description & Device & Priority \\
-  \midrule
+  \hline
   \endfirsthead
-  \toprule
+  \hline
   Code & Feature description & Device & Priority \\
-  \midrule
+  \hline
   \endhead
-  F01 & Read temperature and humidity (DHT20, I2C), light and soil moisture (ADC, 0--100\,\%) every 2\,s; show them on the 16$\times$2 LCD & Sensor node & Required \\
-  F02 & Run a TinyML model every 2\,s on [T, H, light, soil] giving three scores (need fan, need mist, need light); hysteresis turns scores into relay decisions & Sensor node & Required \\
-  F03 & Send each decision to the relay node over ESP-NOW within 100\,ms; the relay node applies it in AUTO mode & Sensor $\rightarrow$ relay & Required \\
-  F04 & Relay node: 4 relays, 4 local buttons (toggle, switch to MANUAL), fail-safe pump off after 60\,s without ESP-NOW decisions & Relay node & Required \\
-  F05 & Sensor node web page (\texttt{http://gh-sensor-01.local}) shows live readings and AI scores and switches relays over ESP-NOW, without the gateway & Sensor node & Required \\
-  F06 & Gateway collects telemetry from both nodes over local MQTT and forwards it to CoreIOT as gateway child devices & Gateway & Required \\
-  F07 & CoreIOT dashboard: live gauges and charts, relay switches and AUTO/MANUAL switch (RPC), alarm table & CoreIOT & Required \\
-  F08 & RPC from CoreIOT (\texttt{setRelay}, \texttt{setMode}, \texttt{getState}) routed by the gateway to the right node and the reply returned & Gateway & Required \\
-  F09 & Gateway AI: streaming anomaly detection (EWMA z-score) plus rules for stuck sensor, spike, ineffective fan and offline node; each event stored locally and sent to CoreIOT & Gateway & Required \\
-  F10 & Gateway web UI: live state, control, history chart, event log with a chart of the 10\,minutes around each event & Gateway & Required \\
-  F11 & RuleChain emergency control: T > \texttt{max\_temp} $\rightarrow$ fan on; soil < \texttt{min\_soil} $\rightarrow$ mist on; back to AUTO when T < \texttt{max\_temp} $-$ 3\,°C; gateway AI events become alarms & CoreIOT & Required \\
-  F12 & Alarm and notification (e-mail / web) when T > 35\,°C, soil < 20\,\%, or the gateway reports a critical event & CoreIOT & Required \\
-  F13 & OTA: a package assigned on CoreIOT reaches the sensor node through the gateway; the node downloads it, checks SHA-256, flashes and reports \texttt{fw\_state} & Node, gateway, CoreIOT & Required \\
+  F01 & Read temperature and humidity (DHT20, I2C), light and soil moisture (ADC, 0--100\,\%) every 2\,s; show them on the 16$\times$2 LCD & Sensor node & Required \\ \hline
+  F02 & Run a TinyML model every 2\,s on [T, H, light, soil] giving three scores (need fan, need mist, need light); hysteresis turns scores into relay decisions & Sensor node & Required \\ \hline
+  F03 & Send each decision to the relay node over ESP-NOW within 100\,ms; the relay node applies it in AUTO mode & Sensor $\rightarrow$ relay & Required \\ \hline
+  F04 & Relay node: 4 relays, 4 local buttons (toggle, switch to MANUAL), fail-safe pump off after 60\,s without ESP-NOW decisions & Relay node & Required \\ \hline
+  F05 & Sensor node web page (\texttt{http://gh-sensor-01.local}) shows live readings and AI scores and switches relays over ESP-NOW, without the gateway & Sensor node & Required \\ \hline
+  F06 & Gateway collects telemetry from both nodes over local MQTT and forwards it to CoreIOT as gateway child devices & Gateway & Required \\ \hline
+  F07 & CoreIOT dashboard: live gauges and charts, relay switches and AUTO/MANUAL switch (RPC), alarm table & CoreIOT & Required \\ \hline
+  F08 & RPC from CoreIOT (\texttt{setRelay}, \texttt{setMode}, \texttt{getState}) routed by the gateway to the right node and the reply returned & Gateway & Required \\ \hline
+  F09 & Gateway AI: streaming anomaly detection (EWMA z-score) plus rules for stuck sensor, spike, ineffective fan and offline node; each event stored locally and sent to CoreIOT & Gateway & Required \\ \hline
+  F10 & Gateway web UI: live state, control, history chart, event log with a chart of the 10\,minutes around each event & Gateway & Required \\ \hline
+  F11 & RuleChain emergency control: T > \texttt{max\_temp} $\rightarrow$ fan on; soil < \texttt{min\_soil} $\rightarrow$ mist on; back to AUTO when T < \texttt{max\_temp} $-$ 3\,°C; gateway AI events become alarms & CoreIOT & Required \\ \hline
+  F12 & Alarm and notification (e-mail / web) when T > 35\,°C, soil < 20\,\%, or the gateway reports a critical event & CoreIOT & Required \\ \hline
+  F13 & OTA: a package assigned on CoreIOT reaches the sensor node through the gateway; the node downloads it, checks SHA-256, flashes and reports \texttt{fw\_state} & Node, gateway, CoreIOT & Required \\ \hline
   F14 & Labelled data recording from the gateway UI and a training script that exports a \texttt{.tflite} model and C headers for F02 & Gateway, PC & Required \\
-  \bottomrule
+  \hline
 \end{longtable}
 
 \section{Scope and Limitations}

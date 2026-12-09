@@ -6,7 +6,7 @@
   {\large HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY\par}
   {\large FACULTY OF COMPUTER SCIENCE AND ENGINEERING\par}
   \vspace{1cm}
-  \IfFileExists{figures/hcmut_logo.png}{\includegraphics[width=3.2cm]{hcmut_logo.png}}{\fbox{\parbox[c][3.5cm][c]{4cm}{\centering HCMUT logo\\ \small(put figures/hcmut\_logo.png)}}}\par
+  \includegraphics[width=3.2cm]{hcmut_logo.png}\par
   \vspace{1cm}
   {\Huge\bfseries COURSE PROJECT REPORT\par}
   \vspace{0.5cm}
@@ -19,103 +19,115 @@
   {\large Instructor: Dr. Nguyễn Hòa Hưng\par}
   {\large Class: \ClassCode\par}
   \vspace{0.8cm}
-  {\large\begin{tabular}{@{}cll@{}}
-    \toprule
-    No. & Full name & Student ID \\
-    \midrule
-    1 & \MemberOneName & \MemberOneID \\
-    2 & \MemberTwoName & \MemberTwoID \\
-    3 & \MemberThreeName & \MemberThreeID \\
-    \bottomrule
+  {\begin{tabular}{|c|l|l|l|}
+    \hline
+    No. & Full name & Student ID & Email \\
+    \hline
+    1 & \MemberOneName & \MemberOneID & \MemberOneMail \\ \hline
+    2 & \MemberTwoName & \MemberTwoID & \MemberTwoMail \\ \hline
+    3 & \MemberThreeName & \MemberThreeID & \MemberThreeMail \\
+    \hline
   \end{tabular}}
   \vfill
-  {\large Ho Chi Minh City, \SubmissionDate\par}
+  {\large Ho Chi Minh City, \SubmissionMonth\par}
 \end{titlepage}
 
 \pagenumbering{roman}
 
-\section*{Submission Information}
+\section*{SUBMISSION INFORMATION}
 \addcontentsline{toc}{chapter}{Submission Information}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
-  \toprule
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}X|}
+  \hline
   Item & Link / Information \\
-  \midrule
-  GitHub repository & \url{\RepoURL} \\
-  Video demo & \VideoURL \\
-  CoreIOT dashboard (public link) & \DashboardURL \\
+  \hline
+  GitHub repository & \url{\RepoURL} \\ \hline
+  Video demo & \VideoURL \\ \hline
+  CoreIOT dashboard (public link) & \DashboardURL \\ \hline
   Submission date & \SubmissionDate \\
-  \bottomrule
+  \hline
 \end{tabularx}
 
-\section*{Task Assignment Table}
+\section*{TASK ASSIGNMENT TABLE}
 \addcontentsline{toc}{chapter}{Task Assignment Table}
 The shares below add up to 100\,\% and match the commit history on GitHub.
 
-\begin{tabularx}{\textwidth}{@{}cllXc@{}}
-  \toprule
+\begin{tabularx}{\textwidth}{|c|l|l|>{\raggedright\arraybackslash}X|c|}
+  \hline
   No. & Full name & Student ID & Assigned tasks & Share \\
-  \midrule
-  1 & \MemberOneName & \MemberOneID & Sensor node firmware, TinyML pipeline and deployment (\el{T04}, \el{T05}), on-device web server (\el{T07}) & \MemberOneShare \\
-  2 & \MemberTwoName & \MemberTwoID & Relay node, ESP-NOW link (\el{T06}), OTA (\el{T14}), wiring and hardware bring-up & \MemberTwoShare \\
+  \hline
+  1 & \MemberOneName & \MemberOneID & Sensor node firmware, TinyML pipeline and deployment (\el{T04}, \el{T05}), on-device web server (\el{T07}) & \MemberOneShare \\ \hline
+  2 & \MemberTwoName & \MemberTwoID & Relay node, ESP-NOW link (\el{T06}), OTA (\el{T14}), wiring and hardware bring-up & \MemberTwoShare \\ \hline
   3 & \MemberThreeName & \MemberThreeID & IoT gateway (\el{T08}, \el{T09}, \el{T10}, \el{T15}, \el{N06}), CoreIOT dashboard, RuleChain and alarms (\el{T11}--\el{T13}) & \MemberThreeShare \\
-  \bottomrule
+  \hline
 \end{tabularx}
 
-\section*{Technology Element Self-Assessment Table}
+% Start the section on a new page when the first rows of Table A would not fit below it
+\needspace{18\baselineskip}
+\section*{TECHNOLOGY ELEMENT SELF-ASSESSMENT TABLE}
 \addcontentsline{toc}{chapter}{Technology Element Self-Assessment Table}
-Evidence: video timestamps refer to the demo video; source paths are relative to the repository root.
+Evidence: times are mm:ss in the demo video (link in the Submission Information table), and each
+time is a link that opens the video at that point; source paths are relative to the repository root.
+Technology score: maximum 8 points; advanced feature score: maximum 1 point.
 
 \small
-\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{5cm} c c c >{\raggedright\arraybackslash}p{3.6cm}@{}}
+% The template names these two tables A and B
+\let\OrigTheTable\thetable
+\renewcommand{\thetable}{A}
+\begin{longtable}{|l|>{\raggedright\arraybackslash}p{5cm}|c|c|c|>{\raggedright\arraybackslash}p{3.6cm}|}
   \caption{Technology elements (maximum 8 points)}\\
-  \toprule
+  \hline
   ID & Technology element & Pts & Done? & Section & Evidence \\
-  \midrule
+  \hline
   \endfirsthead
-  \toprule
+  \hline
   ID & Technology element & Pts & Done? & Section & Evidence \\
-  \midrule
+  \hline
   \endhead
-  \multicolumn{6}{@{}l}{\itshape Group 1 -- Sensors} \\
-  T01 & Sensor using I2C on Tasmota & 0.5 & No & -- & optional, see \file{firmware/tasmota/} \\
-  T02 & Sensor using Modbus RS485 & 1.0 & No & -- & -- \\
-  T03 & Sensor connected via BLE & 1.5 & No & -- & -- \\
-  \multicolumn{6}{@{}l}{\itshape Group 2 -- On-device AI (TinyML)} \\
-  T04 & Information inferred by TinyML on the device & 1.0 & Yes & \ref{sec:deploy} & video 00:42--01:37, \file{tinyml.cpp} \\
-  T05 & Tooling for data collection, training, export & 1.0 & Yes & \ref{sec:data}, \ref{sec:train} & gateway Data tab, \file{ml/train.py} \\
-  \multicolumn{6}{@{}l}{\itshape Group 3 -- Local communication and interfaces} \\
-  T06 & Wireless communication using ESP-NOW & 1.5 & Yes & \ref{sec:d2d} & video 01:37--02:24 (router off) \\
-  T07 & On-device web server & 1.0 & Yes & \ref{sec:webserver} & Fig.~\ref{fig:nodeweb}, video 02:24 \\
-  \multicolumn{6}{@{}l}{\itshape Group 4 -- Local IoT gateway} \\
-  T08 & IoT gateway on a PC & 1.0 & Yes & \ref{sec:gateway} & \file{gateway/} \\
-  T09 & AI on the gateway, events to the server & 1.0 & Yes & \ref{sec:gwai} & event log, CoreIOT telemetry, video 04:26 \\
-  T10 & Monitoring and control UI on the gateway & 1.0 & Yes & \ref{sec:gwui} & Fig.~\ref{fig:gwoverview}, video 03:10 \\
-  \multicolumn{6}{@{}l}{\itshape Group 5 -- CoreIOT platform} \\
-  T11 & Templates, dashboard, remote control & 1.0 & Yes & \ref{sec:dashboard} & Fig.~\ref{fig:dashboard}, public link, video 03:10 and 04:26 \\
-  T12 & RuleChain smart features & 1.0 & Yes & \ref{sec:rulechain} & Fig.~\ref{fig:rulechain}, video 05:24 \\
-  T13 & Threshold alert notifications & 0.5 & Yes & \ref{sec:rulechain} & Fig.~\ref{fig:notification}, video 06:42 \\
-  T14 & OTA firmware update & 2.0 & Partly & \ref{sec:ota} & Fig.~\ref{fig:otapkg}, video 08:46; package only, the update on the board was not shown \\
-  T15 & CoreIOT gateway synchronised with the local gateway & 2.0 & Yes & \ref{sec:gwcloud} & Fig.~\ref{fig:coreiotdevices}, video 03:30 \\
-  \bottomrule
+  \multicolumn{6}{|l|}{\itshape Group 1 -- Sensors} \\ \hline
+  T01 & Sensor using I2C on Tasmota & 0.5 & No & -- & optional, see \file{firmware/tasmota/} \\ \hline
+  T02 & Sensor using Modbus RS485 & 1.0 & No & -- & -- \\ \hline
+  T03 & Sensor connected via BLE & 1.5 & No & -- & -- \\ \hline
+  \multicolumn{6}{|l|}{\itshape Group 2 -- On-device AI (TinyML)} \\ \hline
+  T04 & Information inferred by TinyML on the device & 1.0 & Yes & \ref{sec:deploy} & video \vid{01}{02}--01:58 (scene~3), \file{tinyml.cpp} \\ \hline
+  T05 & Tooling for data collection, training, export & 1.0 & Yes & \ref{sec:data}, \ref{sec:train} & gateway Data tab, \file{ml/train.py} \\ \hline
+  \multicolumn{6}{|l|}{\itshape Group 3 -- Local communication and interfaces} \\ \hline
+  T06 & Wireless communication using ESP-NOW & 1.5 & Yes & \ref{sec:d2d} & video \vid{01}{58}--02:31 (scene~4, router off) \\ \hline
+  T07 & On-device web server & 1.0 & Yes & \ref{sec:webserver} & Fig.~\ref{fig:nodeweb}, video \vid{02}{31} \\ \hline
+  \multicolumn{6}{|l|}{\itshape Group 4 -- Local IoT gateway} \\ \hline
+  T08 & IoT gateway on a PC & 1.0 & Yes & \ref{sec:gateway} & \file{gateway/}, video \vid{03}{03} \\ \hline
+  T09 & AI on the gateway, events to the server & 1.0 & Yes & \ref{sec:gwai} & event log, CoreIOT telemetry, video \vid{04}{20} \\ \hline
+  T10 & Monitoring and control UI on the gateway & 1.0 & Yes & \ref{sec:gwui} & Fig.~\ref{fig:gwoverview}, video \vid{03}{03} \\ \hline
+  \multicolumn{6}{|l|}{\itshape Group 5 -- CoreIOT platform} \\ \hline
+  T11 & Templates, dashboard, remote control & 1.0 & Yes & \ref{sec:dashboard} & Fig.~\ref{fig:dashboard}, public link, video \vid{03}{03} and \vid{04}{20} \\ \hline
+  T12 & RuleChain smart features & 1.0 & Yes & \ref{sec:rulechain} & Fig.~\ref{fig:rulechain}, video \vid{05}{32} \\ \hline
+  T13 & Threshold alert notifications & 0.5 & Yes & \ref{sec:rulechain} & Fig.~\ref{fig:notification}, video \vid{07}{00} \\ \hline
+  T14 & OTA firmware update & 2.0 & Partly & \ref{sec:ota} & Fig.~\ref{fig:otapkg}, video \vid{08}{55}; package only, the update on the board was not shown \\ \hline
+  T15 & CoreIOT gateway synchronised with the local gateway & 2.0 & Yes & \ref{sec:gwcloud} & Fig.~\ref{fig:coreiotdevices}, video \vid{03}{31} \\
+  \hline
 \end{longtable}
 
-\begin{longtable}{@{}l >{\raggedright\arraybackslash}p{5cm} c c c >{\raggedright\arraybackslash}p{3.6cm}@{}}
+% Keep Table B and the total on one page
+\needspace{16\baselineskip}
+\renewcommand{\thetable}{B}
+\begin{longtable}{|l|>{\raggedright\arraybackslash}p{5cm}|c|c|c|>{\raggedright\arraybackslash}p{3.6cm}|}
   \caption{Advanced features (maximum 1 point)}\\
-  \toprule
+  \hline
   ID & Advanced feature & Pts & Done? & Section & Evidence \\
-  \midrule
-  N01 & Virtual assistant -- LLM & 1.0 & No & -- & -- \\
-  N02 & Voice -- Audio & 1.0 & No & -- & -- \\
-  N03 & LVGL-based display & 1.0 & No & -- & -- \\
-  N04 & AI on the device GPU & 1.0 & No & -- & -- \\
-  N05 & Custom mobile app & 1.0 & No & -- & -- \\
-  N06 & Custom dashboard that detects and records events & 1.0 & Yes & \ref{sec:advanced} & Fig.~\ref{fig:gwevent} \\
+  \hline
+  N01 & Virtual assistant -- LLM & 1.0 & No & -- & -- \\ \hline
+  N02 & Voice -- Audio & 1.0 & No & -- & -- \\ \hline
+  N03 & LVGL-based display & 1.0 & No & -- & -- \\ \hline
+  N04 & AI on the device GPU & 1.0 & No & -- & -- \\ \hline
+  N05 & Custom mobile app & 1.0 & No & -- & -- \\ \hline
+  N06 & Custom dashboard that detects and records events & 1.0 & Yes & \ref{sec:advanced} & Fig.~\ref{fig:gwevent} \\ \hline
   N07 & Self-deployed ThingsBoard & 1.0 & No & -- & -- \\
-  \bottomrule
+  \hline
 \end{longtable}
+\let\thetable\OrigTheTable
 \normalsize
 
-\textbf{Total self-assessed score:} Technology: 12/8 $\rightarrow$ 8 (T14 not counted, as the update was not demonstrated) -- Advanced: 1/1.
+\textbf{Total self-assessed score:} Technology: 8/8 (12 points claimed above the cap; \el{T14},
+marked Partly, is not counted) \enspace -- \enspace Advanced: 1/1
 
 \tableofcontents
 \listoffigures
@@ -123,23 +135,24 @@ Evidence: video timestamps refer to the demo video; source paths are relative to
 
 \chapter*{List of Abbreviations}
 \addcontentsline{toc}{chapter}{List of Abbreviations}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
-  \toprule
+\begin{tabularx}{\textwidth}{|l|>{\raggedright\arraybackslash}X|}
+  \hline
   Abbreviation & Meaning \\
-  \midrule
-  ADC & Analog-to-Digital Converter \\
-  BLE & Bluetooth Low Energy \\
-  ESP-NOW & Espressif connectionless Wi-Fi peer-to-peer protocol \\
-  EWMA & Exponentially Weighted Moving Average \\
-  I2C & Inter-Integrated Circuit bus \\
-  LWT & MQTT Last Will and Testament \\
-  MQTT & Message Queuing Telemetry Transport \\
-  NVS & Non-Volatile Storage (ESP32 key/value flash) \\
-  OTA & Over-The-Air (remote firmware update) \\
-  RPC & Remote Procedure Call \\
-  TFLM & TensorFlow Lite for Microcontrollers \\
+  \hline
+  ADC & Analog-to-Digital Converter \\ \hline
+  BLE & Bluetooth Low Energy \\ \hline
+  ESP-NOW & Espressif connectionless Wi-Fi peer-to-peer protocol \\ \hline
+  EWMA & Exponentially Weighted Moving Average \\ \hline
+  I2C & Inter-Integrated Circuit bus \\ \hline
+  LWT & MQTT Last Will and Testament \\ \hline
+  MQTT & Message Queuing Telemetry Transport \\ \hline
+  NVS & Non-Volatile Storage (ESP32 key/value flash) \\ \hline
+  OTA & Over-The-Air (remote firmware update) \\ \hline
+  RPC & Remote Procedure Call \\ \hline
+  SIL & Software-in-the-loop (real gateway code, simulated nodes and cloud; Chapter~\ref{ch:testing}) \\ \hline
+  TFLM & TensorFlow Lite for Microcontrollers \\ \hline
   TinyML & Tiny Machine Learning \\
-  \bottomrule
+  \hline
 \end{tabularx}
 
 \clearpage

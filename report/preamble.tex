@@ -4,7 +4,7 @@
 \setsansfont{Latin Modern Sans}
 \setmonofont{Latin Modern Mono}
 
-\usepackage[margin=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage[margin=2.5cm,top=2.5cm,bottom=2.5cm,headheight=14pt]{geometry}
 \usepackage{setspace}
 \setstretch{1.2}
 \setlength{\parskip}{0.5em}
@@ -15,6 +15,7 @@
 \graphicspath{{figures/}{../docs/img/}}
 \usepackage{booktabs}
 \usepackage{array}
+\setlength{\extrarowheight}{1pt}   % full-grid tables: keep the text off the horizontal rules
 \usepackage{tabularx}
 \usepackage{longtable}
 \usepackage{multirow}
@@ -22,12 +23,13 @@
 \setlist{nosep,leftmargin=*}
 \usepackage{amsmath}
 \usepackage{caption}
-\captionsetup{font=small,labelfont=bf}
+\captionsetup{font=small,labelfont=bf,labelsep=period}   % "Table 1.1. ..." as in the course template
 \usepackage{float}
 \usepackage{pdflscape}
+\usepackage{needspace}
 
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc,shapes.geometric}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc,shapes.geometric,automata}
 
 \usepackage{listings}
 \lstset{
@@ -45,6 +47,12 @@
 \usepackage{titlesec}
 \titleformat{\chapter}[block]{\bfseries\LARGE\raggedright}{CHAPTER \thechapter.}{0.6em}{\MakeUppercase}
 \titlespacing*{\chapter}{0pt}{0pt}{1.2em}
+% Appendices are headed "APPENDIX A. ..." (the template's APPENDIX part), not "CHAPTER A."
+\newcommand{\appendixheadings}{%
+  \titleformat{\chapter}[block]{\bfseries\LARGE\raggedright}{APPENDIX \thechapter.}{0.6em}{\MakeUppercase}}
+\renewcommand{\contentsname}{Table of Contents}
+% Long section titles wrap ragged right instead of being stretched
+\titleformat*{\section}{\normalfont\Large\bfseries\raggedright}
 
 \usepackage{fancyhdr}
 \pagestyle{fancy}
@@ -58,6 +66,8 @@
 \usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
 \addbibresource{refs.bib}
 
+\usepackage{xurl}          % URLs and paths may break at any character instead of running into the margin
+\setlength{\emergencystretch}{3em}
 \usepackage[hidelinks]{hyperref}
 \usepackage{bookmark}
 
@@ -65,5 +75,14 @@
 \newcommand{\todo}[1]{{\color{red}\bfseries[TODO: #1]}}
 % Element tag, e.g. \el{T06}
 \newcommand{\el}[1]{\textsf{\bfseries #1}}
-% File in the repository
-\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+% No extra stretch between URL characters (xurl adds some, which opens gaps in justified lines)
+\Urlmuskip=0mu\relax
+% File in the repository, typed as is (write _ not \_); long paths break only after / . _ - @
+\DeclareUrlCommand\file{\urlstyle{tt}\def\UrlBreaks{\do\/\do\.\do\_\do\-\do\@}\def\UrlBigBreaks{}}
+% Long identifier typed as is (library, environment variable), breakable like \file
+\DeclareUrlCommand\code{\urlstyle{tt}\def\UrlBreaks{\do\/\do\.\do\_\do\-\do\@}\def\UrlBigBreaks{}}
+% Time in the demo video: \vid{01}{02} prints 01:02 and links to https://youtu.be/<VideoID>?t=62
+\definecolor{vidlink}{rgb}{0.05,0.25,0.6}
+\newcommand{\vid}[2]{%
+  \edef\vidurl{https://youtu.be/\VideoID?t=\the\numexpr #1*60+#2\relax}%
+  \href{\vidurl}{\textcolor{vidlink}{#1:#2}}}

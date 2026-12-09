@@ -1,7 +1,8 @@
 # Smart Mini-Greenhouse — IoT course project (CoreIOT + YoloUNO ESP32-S3)
 
 A YoloUNO sensor node runs a TinyML model on temperature, humidity, light and soil moisture and
-drives a 4-relay ESP32-C3 board (fan, mist pump, grow light, alarm) over **ESP-NOW**, so the
+drives a relay node (ESP32-S3 board with a 4-channel relay module in the lab, or the
+YD-ESP32-C3-4IN4OUT board: fan, mist pump, grow light, alarm) over **ESP-NOW**, so the
 greenhouse keeps working without a router or internet. A Python **IoT gateway** on a PC
 aggregates both nodes, detects anomalies, offers a local web UI, and synchronises everything
 with **CoreIOT** through the ThingsBoard Gateway MQTT API (dashboard, RuleChain, alarms, OTA).
@@ -24,7 +25,8 @@ docs/                 design, roadmap, implementation plan, hardware walkthrough
 firmware/common/      ESP-NOW packet shared by both boards
 firmware/sensor_node/ YoloUNO ESP32-S3 (PlatformIO): sensors, TinyML, ESP-NOW, web server, OTA
   test_host/          offline tests: C inference = Keras, packet + hysteresis
-firmware/relay_node/  YD-ESP32-C3-4IN4OUT (PlatformIO): 4 relays, buttons, AUTO/MANUAL
+firmware/relay_node/  ESP32-S3 + relay module, or YD-ESP32-C3-4IN4OUT (PlatformIO):
+                      4 relays, buttons, AUTO/MANUAL
 firmware/tasmota/     Tasmota alternative for the relay board, optional T01
 gateway/              Python gateway (uv): CoreIOT link, AI events, web UI, simulator, tests
 ml/                   TinyML tooling: synthetic data, recording, training, export to C headers
@@ -67,7 +69,8 @@ make -C test_host                                # offline maths tests
 
 cd ../relay_node
 cp include/secrets.h.example include/secrets.h
-pio run -t upload
+pio run -e esp32s3 -t upload        # lab kit: ESP32-S3 + relay module (esp32s3_usb: native USB port)
+                                    # -e yd_esp32_c3 for the YD-ESP32-C3-4IN4OUT board
 ```
 
 Both nodes must join the same Wi-Fi network (ESP-NOW shares its channel). The sensor node's page
@@ -105,7 +108,7 @@ rule chain, alarms, OTA.
 | Board | Connections |
 |---|---|
 | YoloUNO ESP32-S3 | DHT20 + LCD on I2C (SDA 11, SCL 12), light → GPIO1, soil → GPIO2, NeoPixel 45 |
-| YD-ESP32-C3-4IN4OUT | R1 fan GPIO4, R2 mist GPIO5, R3 grow light GPIO6, R4 alarm GPIO7, buttons GPIO 0/1/8/9 |
+| Relay node: ESP32-S3 + 4-channel relay module (lab), or YD-ESP32-C3-4IN4OUT | R1 fan GPIO4, R2 mist GPIO5, R3 grow light GPIO6, R4 alarm GPIO7 (IN1–IN4 on the module), buttons GPIO 0/1/8/9 |
 
 ## Secrets
 

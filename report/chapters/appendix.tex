@@ -66,27 +66,30 @@ this project, by the group with the AI assistance described above.
 \end{figure}
 
 \chapter{Demo Video Contents}
-Times are mm:ss in the submitted video (9:20). The hardware clips were recorded in the lab on
-6 December 2026 without sound; a voice-over is added on top. The soil and light thresholds driving
-relays 2 and 3 were not recorded. Scenes 8 to 10 are a screen recording of CoreIOT made after the
-lab, when the boards had been returned: they show the data saved during the lab, and are captioned
-as recorded after the lab. The alarm e-mail is a screenshot from the lab day.
+The demo video is \VideoURL{} (9:29). Times are mm:ss in that video, and each time below is a
+link that opens the video at that point. The scene numbers are those shown on the title cards and
+on the top line of every clip; the video has no Scene~5. The hardware clips were recorded in the lab
+on 6 December 2026 without sound; a voice-over is added on top. The soil and light thresholds
+driving relays 2 and 3 were not recorded. Scenes 8 to 10 are a screen recording of CoreIOT made
+after the lab, when the boards had been returned: they show the data saved during the lab, and are
+captioned as recorded after the lab. The alarm e-mail is a screenshot from the lab day.
 \begin{center}\small
-\begin{tabular}{@{}l l l@{}}
-  \toprule
-  Time & Scene & Elements \\
-  \midrule
-  00:00 & Title and introduction: team, report, set-up on the bench & -- \\
-  00:15 & Sensors on the LCD: breath on the DHT20, light sensor covered & -- \\
-  00:42 & TinyML on the sensor node switches the fan relay & \el{T04} \\
-  01:37 & Hotspot switched off: the fan relay still follows the model over ESP-NOW & \el{T06} \\
-  02:24 & Sensor node web page, manual relay buttons & \el{T07} \\
-  03:10 & Same state on the node page, the CoreIOT dashboard and the gateway UI & \el{T08}--\el{T11}, \el{T15}, \el{N06} \\
-  03:30 & CoreIOT devices, telemetry, relation, gateway AI telemetry (after the lab) & \el{T11}, \el{T15} \\
-  04:26 & CoreIOT dashboard over the lab session (after the lab) & \el{T09}, \el{T11} \\
-  05:24 & Rule chain and its \texttt{setRelay} debug event from the lab (after the lab) & \el{T12} \\
-  06:42 & Alarms, notifications, alarm e-mail, alarm rules (after the lab) & \el{T13} \\
-  08:46 & OTA package on CoreIOT, not assigned (after the lab) & \el{T14} \\
-  \bottomrule
-\end{tabular}
+\begin{tabularx}{\textwidth}{|l|c|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}p{2.6cm}|}
+  \hline
+  Time & Scene & Content & Elements \\
+  \hline
+  \vid{00}{00} & -- & Title card: project, class and team & -- \\ \hline
+  \vid{00}{10} & 1 & Introduction: team, report and the set-up on the bench & -- \\ \hline
+  \vid{00}{35} & 2 & Sensors on the LCD: breath on the DHT20, light sensor covered & -- \\ \hline
+  \vid{01}{02} & 3 & TinyML on the sensor node switches the fan relay & \el{T04} \\ \hline
+  \vid{01}{58} & 4 & Hotspot switched off: the fan relay still follows the model over ESP-NOW & \el{T06} \\ \hline
+  \vid{02}{31} & 6 & Sensor node web page, manual relay buttons & \el{T07} \\ \hline
+  \vid{03}{03} & 7 & Same state on the node page, the CoreIOT dashboard and the gateway UI & \el{T08}--\el{T11}, \el{T15}, \el{N06} \\ \hline
+  \vid{03}{31} & 8 & CoreIOT devices, telemetry, relation, gateway AI telemetry (after the lab) & \el{T11}, \el{T15} \\ \hline
+  \vid{04}{20} & 8 & CoreIOT dashboard over the lab session (after the lab) & \el{T09}, \el{T11} \\ \hline
+  \vid{05}{32} & 9 & Rule chain and its \texttt{setRelay} debug event from the lab (after the lab) & \el{T12} \\ \hline
+  \vid{07}{00} & 9 & Alarms and notifications (after the lab); the alarm e-mail at \vid{08}{05}, the alarm rules of the sensor profile at \vid{08}{10} & \el{T13} \\ \hline
+  \vid{08}{55} & 10 & OTA package on CoreIOT, not assigned (after the lab) & \el{T14} \\
+  \hline
+\end{tabularx}
 \end{center}
