@@ -1,0 +1,40 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Overall system architecture. Solid arrows: telemetry; dashed arrows: control (RPC, attributes, OTA).}}{5}{figure.caption.6}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Assembled prototype}}{13}{figure.caption.14}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Details of the prototype}}{14}{figure.caption.15}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Tasks of the sensor node, the data they share and the links they drive}}{15}{figure.caption.16}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Relay node modes; every change of mode is saved in NVS and followed by a STATE packet}}{16}{figure.caption.17}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces On-device web page of the sensor node (lab, 6 December 2026): live readings, TinyML outputs, relay buttons and ESP-NOW link status}}{17}{figure.caption.20}%
+\contentsline {figure}{\numberline {3.6}{\ignorespaces Wi-Fi settings form of the sensor node at \texttt {/config} (the password field stays empty and keeps the saved one)}}{17}{figure.caption.21}%
+\contentsline {figure}{\numberline {3.7}{\ignorespaces The gateway and its two child devices on CoreIOT, all active with the real nodes}}{19}{figure.caption.22}%
+\contentsline {figure}{\numberline {3.8}{\ignorespaces Gateway web UI, Overview tab}}{19}{figure.caption.23}%
+\contentsline {figure}{\numberline {3.9}{\ignorespaces Gateway web UI, Control tab}}{20}{figure.caption.24}%
+\contentsline {figure}{\numberline {3.10}{\ignorespaces The on-device network: four sensor values in, three relay scores out}}{21}{figure.caption.26}%
+\contentsline {figure}{\numberline {3.11}{\ignorespaces Training and validation curves of the seed-1 run}}{22}{figure.caption.27}%
+\contentsline {figure}{\numberline {3.12}{\ignorespaces Accuracy and F1 over 100 random splits (black line: mean)}}{23}{figure.caption.30}%
+\contentsline {figure}{\numberline {3.13}{\ignorespaces Confusion matrices of the flashed model on the seed-1 test split}}{23}{figure.caption.31}%
+\contentsline {figure}{\numberline {3.14}{\ignorespaces Score of the flashed model over the two inputs that drive each output (others fixed). Solid line: score 0.5; dashed line: the rule that generated the labels; dots: nearby training rows}}{24}{figure.caption.32}%
+\contentsline {figure}{\numberline {3.15}{\ignorespaces Test accuracy when sensor noise is added to the inputs (1 = DHT20 accuracy)}}{24}{figure.caption.34}%
+\contentsline {figure}{\numberline {3.16}{\ignorespaces Accuracy against the number of training rows (5 trainings per size, mean $\pm $ std)}}{25}{figure.caption.35}%
+\contentsline {figure}{\numberline {3.17}{\ignorespaces CoreIOT ``Smart Greenhouse'' dashboard with the real nodes (lab, 6 December 2026)}}{28}{figure.caption.37}%
+\contentsline {figure}{\numberline {3.18}{\ignorespaces RuleChain ``Greenhouse control'' on CoreIOT}}{29}{figure.caption.38}%
+\contentsline {figure}{\numberline {3.19}{\ignorespaces Debug events of the ``Send RPC to relay'' node during the test: one request, the \emph {Success} reply from the relay node, and the message sent}}{30}{figure.caption.40}%
+\contentsline {figure}{\numberline {3.20}{\ignorespaces Active alarms during the test}}{30}{figure.caption.41}%
+\contentsline {figure}{\numberline {3.21}{\ignorespaces Web notifications}}{31}{figure.caption.42}%
+\contentsline {figure}{\numberline {3.22}{\ignorespaces Alarm e-mail from CoreIOT}}{31}{figure.caption.42}%
+\contentsline {figure}{\numberline {3.23}{\ignorespaces OTA package \texttt {gh-sensor} 1.1.0 on CoreIOT, with an external URL served by the gateway}}{32}{figure.caption.43}%
+\contentsline {figure}{\numberline {3.24}{\ignorespaces Gateway Events tab with the data snapshot of a detected event}}{32}{figure.caption.44}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces SIL: telemetry from a simulated node to the stand-in cloud (300 messages per node)}}{39}{figure.caption.47}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces SIL: RPC round trip, cloud request to cloud reply, split by leg}}{39}{figure.caption.48}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces SIL: gateway restart and cloud outage; after an outage the reconnect time depends on where the back-off timer is}}{40}{figure.caption.49}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {B.1}{\ignorespaces Precision, recall, F1 and accuracy against the decision threshold; dashed line: 0.5}}{52}{figure.caption.58}%
+\contentsline {figure}{\numberline {B.2}{\ignorespaces Reliability diagram of the flashed model (expected calibration error 0.034, 0.017 and 0.011 for fan, mist and light)}}{52}{figure.caption.59}%
+\contentsline {figure}{\numberline {B.3}{\ignorespaces Distribution of the model scores for rows labelled off and on}}{52}{figure.caption.60}%
+\addvspace {10\p@ }
