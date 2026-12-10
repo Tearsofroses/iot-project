@@ -143,8 +143,10 @@ say them in your own words, in English or Vietnamese, but keep the T-codes.
 ### Scene 8 (6:50 to 7:40). Gateway AI events (C). **T09, N06**
 
 - **Show:** gateway Events tab, then the same event on CoreIOT.
-- **Do:** unplug the sensor node's USB; within 30 s a `node_offline` event appears. Open it to
-  show the 10-minute data snapshot. Plug it back in.
+- **Do:** unplug the **relay** node's USB (not the YoloUNO: it powers the relay module and the
+  fan); within a few seconds a `node_offline` event appears. Open it to show the 10-minute data
+  snapshot. Plug it back in (`node_online`). The `sensor_stuck` event for soil (the A1 wire
+  reads a constant 100 %) is a second real example to show.
 - **C says:** "The gateway runs its own anomaly detection: spikes, a stuck sensor, a fan that
   does not cool, a node going offline. Each event is stored with a snapshot of the data before
   it and sent to CoreIOT. That is T09, and the event dashboard is N06."
@@ -152,6 +154,9 @@ say them in your own words, in English or Vietnamese, but keep the T-codes.
 ### Scene 9 (7:40 to 8:50). OTA update (B). **T14**
 
 - **Show:** CoreIOT OTA page, the dashboard's firmware widget, and the sensor node's Serial.
+- **Package (built 2026-12-06):** URL `http://10.99.164.232:8080/fw/gh-sensor-1.1.0.bin`, SHA-256
+  `51eb26e05732b2cb969fd56281d04dd3c2e796dfba458b1de3a555b3b545f72e`, 1246416 bytes. Rebuild it if the
+  sensor firmware changes (bump `FW_VERSION`, `pio run`, `python tools/fw_info.py`).
 - **Do:** assign package 1.1.0 to `gh-sensor-01`; let the states run DOWNLOADING → DOWNLOADED
   → VERIFIED → UPDATING → UPDATED; show `current_fw_version` 1.1.0 and the reboot in Serial.
 - **B says:** "CoreIOT tells the node a new firmware exists. The node downloads it from the

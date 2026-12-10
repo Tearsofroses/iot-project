@@ -1,0 +1,24 @@
+# Sensor node (YoloUNO, gh-sensor v1.0.0, USE_TFLM=1) Serial, lab 2026-12-06.
+# Timestamps: laptop clock (pyserial logger). Lines 1-13: boot at 12:44 (sensor_serial.log lines 16-28, verbatim).
+# Lines 14-20: the last seven AI lines of the session (only the AI lines of sensor_serial2.log, verbatim). An AI line is printed every 10th inference (every 20 s).
+12:44:09.468 gh-sensor-01 gh-sensor v1.0.0
+12:44:09.468 [   573][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+12:44:09.468 TFLM ready: model 3040 B, arena used 864 B
+12:44:10.470 Wi-Fi: connecting to Nothing Phone (2a)_9886.Web server: http://gh-sensor-01.local  http://10.99.164.3  (setup AP: http://192.168.4.1/config)
+12:44:10.470 . ok 10.99.164.3
+12:44:10.470 ESP-NOW ready on channel 1, MAC A4:CB:8F:EB:2A:F0
+12:44:13.875 [  5031][E][Preferences.cpp:483] getString(): nvs_get_str len fail: target NOT_FOUND
+12:44:13.875 MQTT connected to gateway
+12:44:29.506 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (165 us, stack free 2340 B)
+12:44:49.352 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (165 us, stack free 1684 B)
+12:45:09.402 AI fan 0.99 mist 0.00 light 0.00 -> want 0x01 (165 us, stack free 1684 B)
+12:45:29.450 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (166 us, stack free 1684 B)
+12:45:49.499 AI fan 1.00 mist 0.00 light 1.00 -> want 0x05 (165 us, stack free 1684 B)
+[...]
+15:25:58.335 AI fan 0.93 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:26:18.174 AI fan 0.95 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:26:58.256 AI fan 0.90 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:27:18.296 AI fan 0.87 mist 0.00 light 0.00 -> want 0x01 (172 us, stack free 1840 B)
+15:27:38.336 AI fan 0.89 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:27:58.173 AI fan 0.91 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
+15:28:18.212 AI fan 0.91 mist 0.00 light 0.00 -> want 0x01 (171 us, stack free 1840 B)
