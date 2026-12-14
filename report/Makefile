@@ -6,8 +6,8 @@
 #   make clean   remove build/
 MAIN    := main
 # Submission name required by the course: [ClassCode]_[GroupCode]_IoTReport.pdf.
-# The members are in classes CC01 and CC02 and the group has no group code.
-PDFNAME ?= CC01-CC02_IoTReport.pdf
+# The members are in classes CC01 and CC02; the group code is the members' student IDs.
+PDFNAME ?= CC01-CC02_2353101-2353192-2353169_IoTReport.pdf
 TODOS    = grep -rn --include='*.tex' '\\todo{' chapters main.tex meta.tex
 
 .PHONY: all pdf watch todo final clean

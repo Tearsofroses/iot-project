@@ -24,7 +24,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     env:
-      PDFNAME: CC01-CC02_IoTReport.pdf
+      PDFNAME: CC01-CC02_2353101-2353192-2353169_IoTReport.pdf
     steps:
       - uses: actions/checkout@v4
 
